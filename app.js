@@ -956,9 +956,12 @@ function phToken() {
   }
   return t;
 }
+/* Isi file (base64) dikirim sebagai ["…"]: Apps Script versi lama memeriksa req.data sebagai isian form
+   dan gagal pada teks ("Cannot use 'in' operator"); String(["…"]) tetap menghasilkan teks base64 yang sama. */
+const fileBody = p => (p && typeof p.data === "string" ? { ...p, data: [p.data] } : p);
 async function phPost(action, payload) {
   const r = PH.r, token = phToken(); if (!token) return null;
-  const res = await fetch(TDB_API, { method: "POST", body: JSON.stringify({ token, action, row: r._row, expect: r.komponen, ...payload }) });
+  const res = await fetch(TDB_API, { method: "POST", body: JSON.stringify({ token, action, row: r._row, expect: r.komponen, ...fileBody(payload) }) });
   const j = await res.json();
   if (!j.ok) {
     if (j.code === "auth") { tokenForget(true); PH.needToken = true; PH.tok = ""; }
@@ -1133,7 +1136,7 @@ async function baUpload(file, dariGi, keGi, token, r) {
   const key = [file.name, file.size, file.lastModified, dariGi, keGi].join("|");
   if (BA_CACHE[key]) return BA_CACHE[key];
   const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = rej; fr.readAsDataURL(file); });
-  const j = await (await fetch(TDB_API, { method: "POST", body: JSON.stringify({ token, action: "ba_upload", row: r._row, expect: r.komponen, name: file.name, mime, data, dariGi, keGi }) })).json();
+  const j = await (await fetch(TDB_API, { method: "POST", body: JSON.stringify({ token, action: "ba_upload", row: r._row, expect: r.komponen, name: file.name, mime, data: [data], dariGi, keGi }) })).json();
   if (!j.ok) { if (j.code === "auth") tokenForget(true); throw new Error(j.error || "Gagal mengunggah dokumen BA"); }
   tokenSave(token);
   tdbMarkUpdated(j.updated || new Date().toISOString());

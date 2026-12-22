@@ -24,6 +24,7 @@ SHEETS = [
     ("865271373", "SBB KEBONAGUNG", {"lokasi": "GI Kebonagung", "merk": "SBB", "lat": -8.010, "lng": 112.625}),
 ]
 IMG_DIR = "assets/tower"
+IMG_MAX = 800  # sisi terpanjang foto cadangan (px)
 
 
 class Grid(HTMLParser):
@@ -156,9 +157,10 @@ def main():
         if u in imgmap: return imgmap[u]
         for k in range(3):
             try:
-                b = fetch(u)
+                # gambar sel dibagikan seukuran sel (=w154-h121); minta versi besar lalu perkecil sendiri
+                b = fetch(re.sub(r"=w\d+-h\d+$", "=s1600", u))
                 im = Image.open(io.BytesIO(b)).convert("RGBA"); bg = Image.new("RGB", im.size, (255, 255, 255)); bg.paste(im, mask=im.split()[3])
-                bg.thumbnail((480, 480)); out = io.BytesIO(); bg.save(out, "JPEG", quality=82, optimize=True); data = out.getvalue()
+                bg.thumbnail((IMG_MAX, IMG_MAX), Image.LANCZOS); out = io.BytesIO(); bg.save(out, "JPEG", quality=80, optimize=True, progressive=True); data = out.getvalue()
                 h = hashlib.sha1(data).hexdigest()[:12]
                 p = f"{IMG_DIR}/{h}.jpg"
                 if not os.path.exists(p): open(p, "wb").write(data)

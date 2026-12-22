@@ -170,7 +170,9 @@ function doPost(e) {
     if (String(req.action || '').indexOf('hv_') === 0) return json_(hvAction_(req));
 
     const sh = sheet_();
-    const data = validate_(req.data || {});
+    // req.data berisi isian form hanya untuk add/update; pada photo_* dan ba_upload isinya file (teks base64)
+    const isForm = req.action === 'update' || req.action === 'add';
+    const data = isForm ? validate_(req.data && typeof req.data === 'object' ? req.data : {}) : {};
 
     if (req.action === 'update') {
       const r = Number(req.row);

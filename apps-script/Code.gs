@@ -120,9 +120,13 @@ function izinkanAkses() {
   return out;
 }
 
+/* Versi Code.gs — cek deployment aktif: buka <url web app>?action=version */
+const CODE_VERSION = '2026-12-22.2 (perbaikan unggah foto Trafo Mobile)';
+
 function doGet(e) {
   try {
     const p = (e && e.parameter) || {};
+    if (p.action === 'version') return json_({ ok: true, version: CODE_VERSION });
     if (p.action === 'photos') {
       const sh = sheet_(), r = checkRow_(sh, p.row, p.expect);
       const folder = photoFolder_(sh, r, false);

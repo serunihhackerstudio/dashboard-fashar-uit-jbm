@@ -962,6 +962,8 @@ async function phPost(action, payload) {
   const j = await res.json();
   if (!j.ok) {
     if (j.code === "auth") { tokenForget(true); PH.needToken = true; PH.tok = ""; }
+    // Apps Script lama memeriksa file foto sebagai isian form -> pesan "Cannot use 'in' operator"
+    if (/Cannot use 'in' operator/i.test(j.error || "")) throw new Error("Apps Script yang aktif masih versi lama. Tempel Code.gs terbaru, Simpan, lalu Deploy → Manage deployments → Edit → Version: New version → Deploy.");
     throw new Error(j.error || "Gagal menyimpan foto");
   }
   PH.needToken = false; PH.tok = "";

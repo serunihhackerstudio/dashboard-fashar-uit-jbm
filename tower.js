@@ -376,6 +376,7 @@
         d.items.forEach(it => {
           const local = old.get(`${it.nama}|${it.part}|${it.ts}`) || null;
           if (it.img && !/^(https?:|data:)/.test(it.img)) it.img = new URL(it.img, "https://docs.google.com/").href;
+          if (it.img) it.img = it.img.replace(/(\/sheets-images-rt\/[^=?#]+)=w\d+-h\d+$/, "$1=s800"); // versi besar, bukan seukuran sel
           it.imgFb = local; it.img = it.img || local;
         });
         const { items, containers, notes } = d;

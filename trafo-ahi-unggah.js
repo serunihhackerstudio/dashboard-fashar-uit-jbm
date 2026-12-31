@@ -8,7 +8,7 @@
   const btn = $("#ahiUpBtn"), inp = $("#ahiUpFile");
   if (!btn || typeof TAHI === "undefined") return;
   const API = TDB_API;
-  const LAMA = "Apps Script belum mendukung unggah AHI. Tempel Code.gs terbaru, lalu Deploy → Manage deployments → Edit → New version.";
+  const LAMA = "Apps Script belum mendukung unggah AHI. Salin Code.gs terbaru dari menu Pengaturan, lalu deploy New version.";
   const BLN = "januari februari maret april mei juni juli agustus september oktober november desember".split(" ");
   const KOL = { tid: "Techidentno", jenis: "Jenis Aset", merk: "Merk", sn: "Serial ID", fasa: "Phasa", status: "Status Asset", fungsi: "Fungsi", tipe: "Tipe Aset", kv: "Tegangan", buat: "Tahun Buat", ops: "Tahun Operasi",
     upt: "Unit Pelaksana", ultg: "Ultg", gi: "Gardu Induk", bay: "Bay", tempat: "Penempatan", ahi: "AHI", pemicu: "Parameter Pemicu", mutu: "Kualitas Data" };

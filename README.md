@@ -52,6 +52,8 @@ Tanpa langkah di bawah, halaman tetap tampil dengan data statis (`data/trafo-mob
    ```
    lalu commit & deploy ulang.
 
+Menu **Pengaturan** (`setting.js`) menyediakan tombol **Salin Code.gs** (isi `apps-script/Code.gs` yang ikut ter-deploy bersama dashboard) dan **Cek versi** (membandingkan `CODE_VERSION` dengan `?action=version`). Naikkan `CODE_VERSION` setiap kali `Code.gs` diubah.
+
 Jika `Code.gs` diubah, gunakan **Deploy → Manage deployments → Edit → Version: New version** agar URL tetap sama.
 
 ### Inspeksi Aset / MTU (AHI) di Trafo Mobile

@@ -25,26 +25,72 @@
 
   const PRIO = window.anomaliPrioritas || (() => ({ lvl: 3, k: "P3", l: "Sedang", c: "#D97706", kat: "—", alasan: "", notes: [] }));
   const LV = window.ANOMALI_PRIO_LEVELS || {};
-  /* ---------- Usulan tindak lanjut (perbaikan / pengadaan), disimpan di browser ini ---------- */
+  /* ---------- Usulan tindak lanjut (perbaikan / pengadaan)
+     Disimpan di Google Sheets "USULAN ANOMALI ALAT UJI (NEW)" lewat Apps Script (GET au_usulan, POST au_set, kode akses edit);
+     bila Apps Script belum mendukung, disimpan di browser ini (localStorage) sebagai cadangan. ---------- */
   const US_KEY = "fashar-anomali-usulan-v1";
+  const API = typeof TDB_API === "string" ? TDB_API : "";
+  const SY = { live: false, loading: false, err: "", updated: null, busy: 0 };
+  const LOCAL = (() => { try { return JSON.parse(localStorage.getItem(US_KEY) || "{}") || {}; } catch (e) { return {}; } })();
   const JU = { perbaikan: { l: "Usulan perbaikan", s: "Perbaikan", c: "#0EA5A4" }, pengadaan: { l: "Usulan pengadaan", s: "Pengadaan", c: "#7C3AED" } };
-  let US = (() => { try { return JSON.parse(localStorage.getItem(US_KEY) || "{}") || {}; } catch (e) { return {}; } })();
-  const saveUS = () => { try { localStorage.setItem(US_KEY, JSON.stringify(US)); } catch (e) { toast("Pilihan usulan tidak dapat disimpan di browser ini"); } };
+  let US = JSON.parse(JSON.stringify(LOCAL)); // diganti data Sheets setelah dimuat
+  const saveLocal = () => { try { localStorage.setItem(US_KEY, JSON.stringify(US)); } catch (e) { toast("Pilihan usulan tidak dapat disimpan di browser ini"); } };
   const keyOf = r => [r.id || "-", r.tgl || "-", r.no].join("|");
   // saran otomatis: pengadaan bila kesimpulan/mitigasi/catatan menyebut alat baru, pengadaan, penggantian alat, atau alat obsolete
   const saranOf = r => /pengadaan|alat (uji )?baru|ganti baru|diganti baru|penggantian alat|ganti alat|alat pengganti baru|usulan alat|minta ganti|obsolete|obsolate/i.test([r.kesimpulan, r.mitigasi, r.catatan, r.tindak].join(" ")) || /obsolete/i.test(r.sesudah || "") ? "pengadaan" : "perbaikan";
   const SEL = new Set();
   const usOf = r => US[r.key] || null;
   const usBadge = r => { const u = usOf(r); return u ? `<span class="an-us" style="--c:${JU[u.jenis].c}">${svg('<path d="M20 6 9 17l-5-5"/>')}${JU[u.jenis].l}</span>` : ""; };
-  function setUsulan(keys, jenis, catatan) {
-    const now = new Date().toISOString().slice(0, 10);
-    keys.forEach(k => {
-      if (!jenis) { delete US[k]; return; }
+  /* items: [{ key, jenis: "perbaikan"|"pengadaan"|"saran"|null, catatan?, at? }] -> perbarui tampilan dulu, lalu simpan */
+  async function commitUsulan(items) {
+    const now = new Date().toISOString().slice(0, 10), before = JSON.parse(JSON.stringify(US)), send = [];
+    items.forEach(it => {
+      const k = it.key;
+      if (!it.jenis) { if (US[k]) { delete US[k]; send.push({ key: k, jenis: null }); } return; }
       const r = ROWS.find(x => x.key === k); if (!r) return;
-      const j = jenis === "saran" ? r.saran : jenis;
-      US[k] = { jenis: j, catatan: catatan != null ? catatan : (US[k] && US[k].catatan) || "", at: (US[k] && US[k].at) || now };
+      const j = it.jenis === "saran" ? r.saran : it.jenis;
+      US[k] = { jenis: j, catatan: it.catatan != null ? it.catatan : (US[k] && US[k].catatan) || "", at: it.at || (US[k] && US[k].at) || now };
+      send.push({ key: k, jenis: j, catatan: US[k].catatan, info: { prioritas: `${r.p.k} ${r.p.l}`, id: r.id, nama: r.nama, merk: [r.merk, r.tipe].filter(Boolean).join(" "), sn: r.sn,
+        upt: r.upt, ultg: r.ultg, gi: r.gi, tgl: r.tgl, anomali: r.anomali, kesimpulan: r.kesimpulan, status: r.status } });
     });
-    saveUS();
+    if (!send.length) return true;
+    if (!SY.live) { saveLocal(); return true; }
+    const token = await askToken(); if (!token) { US = before; render(); return false; }
+    SY.busy++; renderSync();
+    try {
+      const j = await (await fetch(API, { method: "POST", body: JSON.stringify({ token, action: "au_set", items: send }) })).json();
+      if (!j.ok) { if (j.code === "auth") tokenForget(true); throw new Error(j.code === "auth" ? "Kode akses edit salah." : (j.error || "Gagal menyimpan ke Google Sheets")); }
+      tokenSave(token); applyServer(j); return true;
+    } catch (e) { US = before; toast(String(e.message || e)); render(); return false; }
+    finally { SY.busy--; renderSync(); }
+  }
+  const setUsulan = (keys, jenis, catatan) => commitUsulan(keys.map(k => ({ key: k, jenis, catatan })));
+  function applyServer(j) {
+    US = {}; (j.rows || []).forEach(x => { if (x.key && JU[x.jenis]) US[x.key] = { jenis: x.jenis, catatan: x.catatan || "", at: x.at || "" }; });
+    SY.updated = j.updated || null;
+  }
+  async function loadUsulan(quiet) {
+    if (!API) { SY.live = false; return; }
+    SY.loading = true; if (!quiet) renderSync();
+    try {
+      const j = await (await fetch(`${API}${API.includes("?") ? "&" : "?"}action=au_usulan`, { cache: "no-store" })).json();
+      if (!j.ok || j.kind !== "au") throw new Error("Apps Script belum diperbarui (fitur usulan belum ada)");
+      SY.live = true; SY.err = ""; applyServer(j);
+    } catch (e) { SY.live = false; SY.err = String(e.message || e); US = JSON.parse(JSON.stringify(LOCAL)); }
+    finally { SY.loading = false; render(); }
+  }
+  /* kode akses edit: pakai yang tersimpan di komputer ini, atau minta lewat dialog */
+  function askToken() {
+    const saved = typeof tokenGet === "function" ? tokenGet() : "";
+    if (saved) return Promise.resolve(saved);
+    return new Promise(res => {
+      const d = $("#anTokDlg"), inp = $("#anTokIn");
+      inp.value = ""; $("#anTokErr").hidden = true; d.returnValue = ""; d.showModal(); setTimeout(() => inp.focus(), 30);
+      const done = v => { d.removeEventListener("close", onClose); $("#anTokForm").onsubmit = null; res(v); };
+      const onClose = () => done(d.returnValue === "ok" ? inp.value.trim() : "");
+      d.addEventListener("close", onClose);
+      $("#anTokForm").onsubmit = e => { e.preventDefault(); if (!inp.value.trim()) { $("#anTokErr").hidden = false; return; } d.close("ok"); };
+    });
   }
 
   const ROWS = DOC.rows.map((r, i) => ({ ...r, i, p: PRIO(r), key: keyOf(r), saran: saranOf(r), upt: r.upt || "Tanpa UPT", jenis: jenisOf(r.nama), pakai: cap((String(r.nama).split(" - ")[1] || "").trim()),
@@ -101,15 +147,20 @@
    </div>
 
    <div class="card an-us-card" id="anUsCard">
-    <div class="card-head"><div><h3>Daftar usulan tindak lanjut</h3><p>Alat yang dipilih untuk diusulkan <b>perbaikan</b> atau <b>pengadaan</b> · pedoman penyesuaian di SIMANJI</p></div>
+    <div class="card-head"><div><h3>Daftar usulan tindak lanjut</h3><p>Alat yang dipilih untuk diusulkan <b>perbaikan</b> atau <b>pengadaan</b> · pedoman penyesuaian di SIMANJI</p><div class="an-us-sync" id="anUsSync"></div></div>
      <div class="an-us-act">
+      <button type="button" class="btn ghost sm" id="anUsReload" title="Muat ulang usulan dari Google Sheets">${svg('<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/>')}Muat ulang</button>
       <button type="button" class="btn primary sm" id="anUsXlsx">${svg('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>')}Unduh Excel</button>
       <button type="button" class="btn ghost sm" id="anUsCopy">${svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>')}Salin tabel</button>
       <label class="btn ghost sm" title="Muat kembali daftar usulan dari file Excel hasil unduhan">${svg('<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>')}Impor Excel<input type="file" id="anUsImport" accept=".xlsx" hidden></label>
       <button type="button" class="btn ghost sm an-danger" id="anUsClear">Hapus semua</button></div></div>
-    <div class="card-body" id="anUsBody"></div>
+    <div class="card-body"><div class="an-us-mig" id="anUsMig" hidden><span id="anUsMigTxt"></span><button type="button" class="btn primary sm" id="anUsMigrate">Kirim ke Google Sheets</button></div><div id="anUsBody"></div></div>
    </div>`;
 
+  document.body.insertAdjacentHTML("beforeend", `<dialog class="modal an-tok-dlg" id="anTokDlg" aria-labelledby="anTokTitle"><form class="modal-wrap" id="anTokForm" method="dialog">
+   <header class="modal-head"><div><h3 id="anTokTitle">Kode akses edit</h3><p>Diperlukan untuk menyimpan usulan ke Google Sheets</p></div><button class="icon-btn" type="button" onclick="this.closest('dialog').close()" aria-label="Tutup">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button></header>
+   <div class="modal-body"><label class="fld"><span>Kode akses edit</span><input type="password" id="anTokIn" autocomplete="new-password" placeholder="Kode dari admin"></label><p class="form-err" id="anTokErr" hidden>Masukkan kode akses.</p><p class="muted sm">Cukup sekali — kode akan diingat di komputer ini (sama dengan menu lain).</p></div>
+   <footer class="modal-foot"><div class="modal-btns"><button class="btn ghost" type="button" onclick="this.closest('dialog').close()">Batal</button><button class="btn primary" type="submit">Simpan usulan</button></div></footer></form></dialog>`);
   document.body.insertAdjacentHTML("beforeend", `<dialog class="modal modal-lg" id="anDialog" aria-labelledby="anDlgTitle"><div class="modal-wrap">
    <header class="modal-head"><div><h3 id="anDlgTitle"></h3><p id="anDlgSub"></p></div><button class="icon-btn" type="button" onclick="this.closest('dialog').close()" aria-label="Tutup">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button></header>
    <div class="modal-body" id="anDlgBody"></div>
@@ -254,11 +305,24 @@
       <button type="button" class="btn ghost sm" data-bulk="batal">Batal pilih</button>`;
   }
   const usRows = () => ROWS.filter(r => US[r.key]).sort((a, b) => a.p.lvl - b.p.lvl || a.upt.localeCompare(b.upt) || b.tgl.localeCompare(a.tgl));
+  function renderSync() {
+    const el = $("#anUsSync"); if (!el) return;
+    const hm = d => { const x = new Date(d); return isNaN(x) ? "" : x.toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+    el.innerHTML = SY.loading ? `<span class="chip sync loading"><i class="live-dot"></i>Memuat usulan dari Google Sheets…</span>`
+      : SY.busy ? `<span class="chip sync loading"><i class="live-dot"></i>Menyimpan ke Google Sheets…</span>`
+      : SY.live ? `<span class="chip sync live"><i class="live-dot"></i>Tersimpan di Google Sheets</span><span class="muted sm">sheet USULAN ANOMALI ALAT UJI (NEW) · dapat dilihat semua pengguna${SY.updated ? ` · perubahan terakhir ${hm(SY.updated)}` : ""}</span>`
+      : `<span class="chip sync error"><i class="live-dot"></i>Disimpan di browser ini</span><span class="muted sm">${API ? esc(SY.err || "Google Sheets belum terhubung") + " — tempel Code.gs terbaru lalu Deploy New version agar usulan tersimpan bersama." : "Apps Script belum diatur di config.js."}</span>`;
+    const migN = SY.live ? Object.keys(LOCAL).filter(k => !US[k] && ROWS.some(r => r.key === k)).length : 0;
+    $("#anUsMig").hidden = !migN;
+    if (migN) $("#anUsMigTxt").innerHTML = `Ada <b>${migN}</b> usulan yang sebelumnya tersimpan hanya di browser ini.`;
+    $("#anUsReload").hidden = !API;
+  }
   function renderUsulan() {
+    renderSync();
     const L = usRows(), nP = L.filter(r => US[r.key].jenis === "perbaikan").length, nB = L.length - nP;
     $("#anUsXlsx").disabled = $("#anUsCopy").disabled = $("#anUsClear").disabled = !L.length;
     if (!L.length) {
-      $("#anUsBody").innerHTML = `<div class="an-us-empty">${svg('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}<div><b>Belum ada alat yang diusulkan.</b><p>Centang laporan pada tabel di atas lalu pilih <b>Usulkan perbaikan</b> atau <b>Usulkan pengadaan</b>, atau buka detail laporan dan pilih jenis usulannya. Pilihan tersimpan di browser komputer ini; gunakan <b>Unduh Excel</b> untuk membagikan atau memindahkannya.</p></div></div>`;
+      $("#anUsBody").innerHTML = `<div class="an-us-empty">${svg('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}<div><b>Belum ada alat yang diusulkan.</b><p>Centang laporan pada tabel di atas lalu pilih <b>Usulkan perbaikan</b> atau <b>Usulkan pengadaan</b>, atau buka detail laporan dan pilih jenis usulannya. ${SY.live ? "Usulan tersimpan di Google Sheets dan terlihat oleh semua pengguna; menyimpan memerlukan kode akses edit." : "Pilihan tersimpan di browser komputer ini; gunakan <b>Unduh Excel</b> untuk membagikan atau memindahkannya."}</p></div></div>`;
       return;
     }
     const byUpt = new Map(); L.forEach(r => { const x = byUpt.get(r.upt) || { p: 0, b: 0 }; US[r.key].jenis === "perbaikan" ? x.p++ : x.b++; byUpt.set(r.upt, x); });
@@ -280,7 +344,7 @@
         <td><input type="text" data-ucat value="${esc(u.catatan || "")}" placeholder="mis. kirim ke pabrikan, anggaran 2027" maxlength="300"></td>
         <td><button type="button" class="icon-btn sm" data-udel title="Hapus dari usulan" aria-label="Hapus dari usulan">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button></td></tr>`; }).join("")}
       </tbody></table></div>
-      <p class="muted sm an-note">Tersimpan di browser komputer ini (${L.length} usulan). Unduh Excel untuk dijadikan pedoman penyesuaian di SIMANJI atau untuk dipindahkan ke komputer lain (lewat Impor Excel).</p>`;
+      <p class="muted sm an-note">${SY.live ? `${L.length} usulan tersimpan di Google Sheets (sheet USULAN ANOMALI ALAT UJI (NEW)), terlihat oleh semua pengguna.` : `Tersimpan di browser komputer ini (${L.length} usulan).`} Unduh Excel untuk dijadikan pedoman penyesuaian di SIMANJI.</p>`;
   }
   const EXPORT_COLS = [["No", (r, n) => n + 1], ["Jenis Usulan", r => JU[US[r.key].jenis].s], ["Prioritas", r => `${r.p.k} ${r.p.l}`], ["Kategori Kerusakan", r => r.p.kat],
     ["ID Alat", r => r.id], ["Nama Alat", r => r.nama], ["Merk", r => r.merk], ["Type", r => r.tipe], ["Serial Number", r => r.sn], ["UPT", r => r.upt], ["ULTG", r => r.ultg], ["Gardu Induk", r => r.gi],
@@ -310,14 +374,12 @@
     try {
       const X = await loadXLSX(), wb = X.read(await file.arrayBuffer(), { type: "array" });
       const rows = X.utils.sheet_to_json(wb.Sheets["Usulan"] || wb.Sheets[wb.SheetNames[0]], { defval: "" });
-      let ok = 0, miss = 0;
+      let miss = 0; const items = [];
       rows.forEach(x => {
         const r = ROWS.find(y => y.key === String(x["Kunci Data"] || "").trim()); if (!r) { miss++; return; }
-        const j = /pengadaan/i.test(x["Jenis Usulan"]) ? "pengadaan" : "perbaikan";
-        US[r.key] = { jenis: j, catatan: String(x["Catatan Usulan"] || ""), at: String(x["Tanggal Diusulkan"] || "") || new Date().toISOString().slice(0, 10) }; ok++;
+        items.push({ key: r.key, jenis: /pengadaan/i.test(x["Jenis Usulan"]) ? "pengadaan" : "perbaikan", catatan: String(x["Catatan Usulan"] || ""), at: String(x["Tanggal Diusulkan"] || "") });
       });
-      saveUS(); render();
-      toast(`${ok} usulan dimuat dari Excel${miss ? ` · ${miss} baris tidak cocok dengan data saat ini` : ""}`);
+      if (await commitUsulan(items)) { render(); toast(`${items.length} usulan dimuat dari Excel${SY.live ? " ke Google Sheets" : ""}${miss ? ` · ${miss} baris tidak cocok dengan data saat ini` : ""}`); }
     } catch (e) { toast("File tidak dapat dibaca: " + String(e.message || e)); }
   }
   const reset = () => { S.page = 1; render(); };
@@ -451,11 +513,11 @@
     const bk = t.closest("[data-bulk]"); if (bk) {
       const a = bk.dataset.bulk, keys = [...SEL];
       if (a === "batal") { SEL.clear(); }
-      else if (a === "hapus") { setUsulan(keys, null); toast(`${keys.length} laporan dihapus dari usulan`); SEL.clear(); }
-      else { setUsulan(keys, a); toast(`${keys.length} laporan ditandai ${a === "saran" ? "sesuai saran" : JU[a].l.toLowerCase()}`); SEL.clear(); }
+      else if (a === "hapus") { render(); setUsulan(keys, null).then(ok => { if (ok) { SEL.clear(); toast(`${keys.length} laporan dihapus dari usulan`); } render(); }); return; }
+      else { render(); setUsulan(keys, a).then(ok => { if (ok) { SEL.clear(); toast(`${keys.length} laporan ditandai ${a === "saran" ? "sesuai saran" : JU[a].l.toLowerCase()}`); } render(); }); return; }
       return render();
     }
-    if (t.closest("[data-udel]")) { const k = t.closest("[data-uk]").dataset.uk; setUsulan([k], null); return render(); }
+    if (t.closest("[data-udel]")) { const k = t.closest("[data-uk]").dataset.uk; setUsulan([k], null).then(() => render()); return render(); }
     const tr = t.closest("#anRows tr[data-i]"); if (tr) openDetail(+tr.dataset.i);
   });
   sec.addEventListener("keydown", e => { if (e.key !== "Enter") return; const x = e.target.closest("tr[data-i], [data-kpi], [data-alat]"); if (x) x.click(); });
@@ -468,8 +530,8 @@
     const t = e.target;
     if (t.matches("[data-sel]")) { t.checked ? SEL.add(t.dataset.sel) : SEL.delete(t.dataset.sel); t.closest("tr").classList.toggle("an-sel", t.checked); const all = $("#anSelAll"); if (all) all.checked = [...document.querySelectorAll("#anRows [data-sel]")].every(x => x.checked); return renderBulk(); }
     if (t.id === "anSelAll") { document.querySelectorAll("#anRows [data-sel]").forEach(x => { x.checked = t.checked; t.checked ? SEL.add(x.dataset.sel) : SEL.delete(x.dataset.sel); x.closest("tr").classList.toggle("an-sel", t.checked); }); return renderBulk(); }
-    if (t.matches("[data-ujenis]")) { const k = t.closest("[data-uk]").dataset.uk; setUsulan([k], t.value); return render(); }
-    if (t.matches("[data-ucat]")) { const k = t.closest("[data-uk]").dataset.uk; if (US[k]) { US[k].catatan = t.value.trim(); saveUS(); } return; }
+    if (t.matches("[data-ujenis]")) { const k = t.closest("[data-uk]").dataset.uk; setUsulan([k], t.value).then(() => render()); return render(); }
+    if (t.matches("[data-ucat]")) { const k = t.closest("[data-uk]").dataset.uk; if (US[k] && US[k].catatan !== t.value.trim()) commitUsulan([{ key: k, jenis: US[k].jenis, catatan: t.value.trim() }]).then(ok => { if (ok) toast("Catatan usulan tersimpan"); }); return; }
     if (t.id === "anUsImport" && t.files[0]) { importXlsx(t.files[0]); t.value = ""; }
   });
   $("#anUsXlsx").addEventListener("click", exportXlsx);
@@ -478,17 +540,23 @@
     const tsv = [H.map(c => c[0]).join("\t"), ...L.map((r, n) => H.map(([, f]) => String(f(r, n) ?? "").replace(/[\t\n]+/g, " ")).join("\t"))].join("\n");
     try { await navigator.clipboard.writeText(tsv); toast(`${L.length} usulan disalin — tempel di Excel / spreadsheet`); } catch (e) { toast("Gagal menyalin; gunakan Unduh Excel"); }
   });
-  $("#anUsClear").addEventListener("click", () => { const n = Object.keys(US).length; if (!n || !confirm(`Hapus semua ${n} usulan yang tersimpan di browser ini?`)) return; US = {}; saveUS(); render(); toast("Semua usulan dihapus"); });
+  $("#anUsClear").addEventListener("click", async () => { const ks = Object.keys(US); if (!ks.length || !confirm(`Hapus semua ${ks.length} usulan${SY.live ? " dari Google Sheets (berlaku untuk semua pengguna)" : " yang tersimpan di browser ini"}?`)) return; if (await setUsulan(ks, null)) { render(); toast("Semua usulan dihapus"); } });
+  $("#anUsReload").addEventListener("click", () => loadUsulan(false));
+  $("#anUsMigrate").addEventListener("click", async () => {
+    const items = Object.entries(LOCAL).filter(([k]) => !US[k] && ROWS.some(r => r.key === k)).map(([k, v]) => ({ key: k, jenis: v.jenis, catatan: v.catatan, at: v.at }));
+    if (!items.length) return;
+    if (await commitUsulan(items)) { try { localStorage.removeItem(US_KEY); } catch (e) { } Object.keys(LOCAL).forEach(k => delete LOCAL[k]); render(); toast(`${items.length} usulan dari browser ini dikirim ke Google Sheets`); }
+  });
   $("#anSearch").addEventListener("input", e => { S.q = e.target.value; S.page = 1; renderCharts(); renderFilters(); renderTable(); });
   $("#anDialog").addEventListener("change", e => {
     const t = e.target, k = $("#anDialog").dataset.k;
     if (t.name === "anDus") {
-      setUsulan([k], t.value || null, t.value ? $("#anDusCat").value.trim() : null);
+      setUsulan([k], t.value || null, t.value ? $("#anDusCat").value.trim() : null).then(ok => { if (!ok) { const u = US[k]; document.querySelectorAll("#anDlgBody [name=anDus]").forEach(x => { x.checked = x.value === (u ? u.jenis : ""); x.closest(".an-dus-opt").classList.toggle("on", x.checked); }); $("#anDusCat").disabled = !u; } renderTable(); renderUsulan(); });
       $("#anDusCat").disabled = !t.value;
       document.querySelectorAll("#anDlgBody .an-dus-opt").forEach(o => o.classList.toggle("on", o.querySelector("input").checked));
       renderTable(); renderUsulan(); toast(t.value ? `Ditandai ${JU[t.value].l.toLowerCase()}` : "Dihapus dari usulan");
     }
-    if (t.id === "anDusCat" && US[k]) { US[k].catatan = t.value.trim(); saveUS(); renderUsulan(); }
+    if (t.id === "anDusCat" && US[k] && US[k].catatan !== t.value.trim()) commitUsulan([{ key: k, jenis: US[k].jenis, catatan: t.value.trim() }]).then(ok => { if (ok) { renderUsulan(); toast("Catatan usulan tersimpan"); } });
   });
   $("#anDialog").addEventListener("click", e => {
     if (e.target === $("#anDialog")) return $("#anDialog").close();
@@ -500,5 +568,7 @@
   window.ANOMALI_SUMMARY = () => ({ usulan: Object.keys(US).length, p1: ROWS.filter(r => r.p.lvl === 1 && !r.p.selesai).length, n: ROWS.length, menunggu: ROWS.filter(r => r.status === "Menunggu Verifikasi").length, open: ROWS.filter(r => r.issue !== "CLOSE").length });
 
   render();
+  loadUsulan(false);
+  addEventListener("hashchange", () => { if (location.hash === "#anomali" && SY.live && !SY.busy) loadUsulan(true); });
   if (location.hash === "#anomali" && typeof setUpdated === "function") setUpdated("anomali");
 })();

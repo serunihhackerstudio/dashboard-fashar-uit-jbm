@@ -1528,3 +1528,8 @@ details[open]>summary .gd-chev{transform:rotate(180deg)}
 .an-table td:nth-child(2){min-width:0;max-width:165px}.an-table td:nth-child(3){min-width:0}
 .an-table td:nth-child(4){min-width:170px;max-width:220px}.an-table td:nth-child(5){min-width:140px;max-width:200px}
 .an-table td:nth-child(6){max-width:230px}
+.an-us-sync{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.an-us-sync .muted{font-size:12px}
+.an-us-mig{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--p2) 14%,var(--surface));font-size:13px}
+.an-tok-dlg{width:min(440px,calc(100vw - 24px))}
+#anUsReload svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}

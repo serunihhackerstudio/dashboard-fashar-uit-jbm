@@ -1202,6 +1202,7 @@ const PAGES = {
   alat: ["Alat Berat & Alat Bantu", "Alat Berat", "Database Kesiapan Alat Berat UIT JBM"],
   fm: ["Alat Berat & Alat Bantu", "Filter Minyak", "Data unit filter minyak trafo UIT JBM"],
   hv: ["Alat Berat & Alat Bantu", "HV Test", "Database alat uji tegangan tinggi (HV test) UIT JBM"],
+  inspeksi: ["Alat Uji", "Inspeksi Alat", "Monitoring pemeriksaan rutin alat uji, alat ukur & alat kerja per ULTG"],
   anomali: ["Alat Uji", "Anomali Alat Uji", "Monitoring laporan anomali & kerusakan alat uji dari SIMANJI"],
   ao: ["RKAU", "AO", "Monitoring program kerja AO — anggaran (RAB & kontrak) dan progres tahapan"],
   panduan: ["Bantuan", "Panduan", "Cara memakai dashboard, langkah mengedit data, dan sumber data setiap menu"]

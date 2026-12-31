@@ -121,7 +121,7 @@ function izinkanAkses() {
 }
 
 /* Versi Code.gs — cek deployment aktif: buka <url web app>?action=version */
-const CODE_VERSION = '2026-12-22.2 (perbaikan unggah foto Trafo Mobile)';
+const CODE_VERSION = '2026-12-31.1 (usulan anomali alat uji)';
 
 function doGet(e) {
   try {
@@ -140,6 +140,7 @@ function doGet(e) {
     if (p.action === 'hv') return json_(hvGet_());
     if (p.action === 'hv_photos') return json_(hvPhotos_(p.row, p.expect));
     if (p.action === 'te_live') return json_(teLive_());
+    if (p.action === 'au_usulan') return json_(auGet_());
     ensureIds_(sheet_());
     const rows = readRows_(), moves = readMoves_();
     return json_({ ok: true, source: 'DATABASE ALAT BERAT UIT JBM — ' + SHEET_NAME, rows: rows, moves: moves, updated: syncUpdated_(rows, moves) });
@@ -172,6 +173,7 @@ function doPost(e) {
     if (String(req.action || '').indexOf('ab_') === 0) return json_(abAction_(req));
     if (String(req.action || '').indexOf('eq_') === 0) return json_(eqAction_(req));
     if (String(req.action || '').indexOf('hv_') === 0) return json_(hvAction_(req));
+    if (req.action === 'au_set') return json_(auSet_(req));
 
     const sh = sheet_();
     // req.data berisi isian form hanya untuk add/update; pada photo_* dan ba_upload isinya file (teks base64)
@@ -247,6 +249,7 @@ function onEdit(e) {
     const name = e && e.range && e.range.getSheet().getName();
     if (name === SHEET_NAME || name === MOVE_SHEET) markUpdated_();
     if (name === AB_SHEET) PropertiesService.getScriptProperties().setProperty('AB_UPDATED', new Date().toISOString());
+    if (name === AU_SHEET) PropertiesService.getScriptProperties().setProperty('AU_UPDATED', new Date().toISOString());
     if (name === HV_SHEET) PropertiesService.getScriptProperties().setProperty('HV_UPDATED', new Date().toISOString());
     Object.keys(EQ_CFG).forEach(k => { if (name === EQ_CFG[k].sheet) PropertiesService.getScriptProperties().setProperty('EQ_UPDATED_' + k, new Date().toISOString()); });
   } catch (err) { /* abaikan */ }
@@ -1375,4 +1378,75 @@ function teCacheGet_(cache, key) {
     for (let i = 0; i < n; i++) { if (!got[keys[i]]) return null; b64 += got[keys[i]]; }
     return Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(b64), 'application/x-gzip')).getDataAsString('UTF-8');
   } catch (err) { return null; }
+}
+
+/* =========================================================
+   USULAN TINDAK LANJUT ANOMALI ALAT UJI (menu Anomali Alat Uji)
+   Sheet "USULAN ANOMALI ALAT UJI (NEW)" dibuat otomatis. Satu baris per laporan anomali yang diusulkan
+   (dicocokkan lewat KUNCI DATA = ID alat|tgl anomali|no). Kolom info alat hanya salinan agar mudah dibaca di sheet.
+   GET  ?action=au_usulan                     -> { ok, kind:'au', rows:[{key, jenis, catatan, at, diperbarui}] }
+   POST action 'au_set' + items:[{key, jenis:'perbaikan'|'pengadaan'|null, catatan, info:{...}}]  (null = hapus)
+   ========================================================= */
+const AU_SHEET = 'USULAN ANOMALI ALAT UJI (NEW)';
+const AU_COLS = [['key', 'KUNCI DATA'], ['jenis', 'JENIS USULAN'], ['catatan', 'CATATAN USULAN'], ['at', 'TANGGAL DIUSULKAN'], ['diperbarui', 'DIPERBARUI'],
+  ['prioritas', 'PRIORITAS'], ['id', 'ID ALAT'], ['nama', 'NAMA ALAT'], ['merk', 'MERK / TYPE'], ['sn', 'SERIAL NUMBER'], ['upt', 'UPT'], ['ultg', 'ULTG'], ['gi', 'GARDU INDUK'],
+  ['tgl', 'TGL. ANOMALI'], ['anomali', 'ANOMALI / KERUSAKAN'], ['kesimpulan', 'KESIMPULAN'], ['status', 'STATUS VERIFIKASI']];
+const AU_JENIS = { perbaikan: 'Perbaikan', pengadaan: 'Pengadaan' };
+
+function auSheet_(create) {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(AU_SHEET);
+  if (!sh && create) {
+    sh = ss.insertSheet(AU_SHEET);
+    sh.getRange(1, 1, 1, AU_COLS.length).setValues([AU_COLS.map(c => c[1])]).setFontWeight('bold').setBackground('#0b2545').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+    sh.getRange(2, 1, sh.getMaxRows() - 1, AU_COLS.length).setNumberFormat('@');
+    sh.getRange(2, 2, sh.getMaxRows() - 1, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Perbaikan', 'Pengadaan'], true).setAllowInvalid(false).build());
+    sh.autoResizeColumns(1, AU_COLS.length);
+  }
+  return sh;
+}
+function auRows_(sh) {
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 5).getDisplayValues().map((r, i) => ({ _row: i + 2, key: String(r[0]).trim(),
+    jenis: /pengadaan/i.test(r[1]) ? 'pengadaan' : /perbaikan/i.test(r[1]) ? 'perbaikan' : '', catatan: String(r[2]).trim().replace(/^'(?=[=+\-@])/, ''), at: String(r[3]).trim(), diperbarui: String(r[4]).trim() }))
+    .filter(x => x.key && x.jenis);
+}
+function auGet_() {
+  const sh = auSheet_(false);
+  return { ok: true, kind: 'au', sheet: AU_SHEET, exists: !!sh, rows: auRows_(sh).map(x => ({ key: x.key, jenis: x.jenis, catatan: x.catatan, at: x.at, diperbarui: x.diperbarui })),
+    updated: PropertiesService.getScriptProperties().getProperty('AU_UPDATED') || null };
+}
+function auTxt_(v, max) {
+  let s = String(v == null ? '' : v).replace(/\r/g, '').replace(/\s+/g, ' ').trim().slice(0, max || 300);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return s;
+}
+function auSet_(req) {
+  const items = (Array.isArray(req.items) ? req.items : []).slice(0, 1000);
+  if (!items.length) return { ok: false, error: 'Tidak ada usulan yang dikirim.' };
+  const sh = auSheet_(true), now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'), today = now.slice(0, 10);
+  const idx = {}; auRows_(sh).forEach(x => { idx[x.key] = x._row; });
+  // baris kosong (bukan hanya yang jenisnya valid) juga dicari agar kunci tidak ganda
+  if (sh.getLastRow() >= 2) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getDisplayValues().forEach((r, i) => { const k = String(r[0]).trim(); if (k && !idx[k]) idx[k] = i + 2; });
+  const del = [];
+  items.forEach(it => {
+    const key = auTxt_(it.key, 120).replace(/^'/, '');
+    if (!key) return;
+    const r = idx[key];
+    if (!it.jenis) { if (r) del.push(r); return; }
+    if (!AU_JENIS[it.jenis]) throw new Error('Jenis usulan tidak valid: ' + it.jenis);
+    const inf = it.info || {};
+    const vals = { key: key, jenis: AU_JENIS[it.jenis], catatan: auTxt_(it.catatan, 300), diperbarui: now,
+      prioritas: auTxt_(inf.prioritas, 40), id: auTxt_(inf.id, 40), nama: auTxt_(inf.nama, 120), merk: auTxt_(inf.merk, 80), sn: auTxt_(inf.sn, 60), upt: auTxt_(inf.upt, 60),
+      ultg: auTxt_(inf.ultg, 80), gi: auTxt_(inf.gi, 80), tgl: auTxt_(inf.tgl, 20), anomali: auTxt_(inf.anomali, 300), kesimpulan: auTxt_(inf.kesimpulan, 300), status: auTxt_(inf.status, 40) };
+    const row = r || Math.max(sh.getLastRow(), 1) + 1;
+    if (!r) { vals.at = today; idx[key] = row; }
+    AU_COLS.forEach((c, j) => { if (c[0] in vals) sh.getRange(row, j + 1).setNumberFormat('@').setValue(vals[c[0]]); });
+  });
+  del.sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
+  const updated = new Date().toISOString();
+  PropertiesService.getScriptProperties().setProperty('AU_UPDATED', updated);
+  const out = auGet_(); out.updated = updated;
+  return out;
 }

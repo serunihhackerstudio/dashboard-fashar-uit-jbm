@@ -7,7 +7,6 @@ const fmt1 = n => n.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumF
 const sum = a => a.reduce((x, y) => x + y, 0);
 const title = s => s.charAt(0) + s.slice(1).toLowerCase();
 
-const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const UNITS = ["SURABAYA", "GRESIK", "MALANG", "MADIUN", "PROBOLINGGO", "BALI"];
 const CATS = ["ISOLATOR", "ACCESSORIES COLD", "ACCESSORIES HOT", "ACCESSORIES GSW"];
 const C = { gi: "var(--gi)", jar: "var(--jar)", p1: "var(--p1)", p2: "var(--p2)", p3: "var(--p3)", ok: "var(--ok)" };
@@ -345,8 +344,6 @@ function renderTrafoDb() {
       ${r.tindakLanjut ? `<details class="tdb-field"><summary>Tindak lanjut &amp; mitigasi</summary><p>${esc(r.tindakLanjut)}</p></details>` : ""}</div>
   </div>`).join("") : `<div class="card"><div class="card-body empty">Tidak ada anomali tercatat.</div></div>`;
 
-  if (typeof TAHI !== "undefined") TAHI.render(); // kondisi aset (trafo-ahi.js)
-
   $("#tdbSource").innerHTML = `Sumber: ${esc(TDB.source)} · ${rows.length} baris · ${TDB.live
     ? '<b class="src-live">● Live dari Google Sheets</b>'
     : '<b class="src-static">● Data statis (cadangan)</b>'}`;
@@ -359,7 +356,7 @@ function renderTrafoDb() {
   $("#tdbStatus").innerHTML = stOpts.map(([v, l, n]) => `<button type="button" data-v="${esc(v)}" class="${v === curSt ? "on" : ""}" aria-pressed="${v === curSt}">${l} <small>${n}</small></button>`).join("");
 
   $("#tdbRows").innerHTML = rows.map((r, i) => `<tr data-key="${esc(tdbKey(r))}" data-st="${esc(r.status)}">
-    <td class="muted">${esc(r.no || "—")}</td><td><b>${esc(tdbName(r.komponen))}</b>${typeof TAHI !== "undefined" ? TAHI.chip(r) : ""}</td><td><code>${esc(r.sn || "—")}</code></td>
+    <td class="muted">${esc(r.no || "—")}</td><td><b>${esc(tdbName(r.komponen))}</b></td><td><code>${esc(r.sn || "—")}</code></td>
     <td>${esc(r.merk || "—")}</td><td class="num">${esc(r.kv || "—")}</td><td class="num">${esc(r.mva || "—")}</td>
     <td>${esc(r.gi)}<div class="muted sm">${esc(r.upt)}</div>${(() => { const m = tdbMovesOf(r).slice(-1)[0]; return m ? `<div class="mv-last">${icon("rotate", "ic xs")}Pindah ${esc(fmtD(m.tanggal))}</div>` : ""; })()}</td><td class="num">${esc(r.tahun || "—")}</td>
     <td><span class="badge ${tdbSt(r.status).tone}">${tdbSt(r.status).label}</span></td>
@@ -864,7 +861,6 @@ function tdbOpenDetail(i) {
       ["UPT", r.upt], ["Gardu induk", r.gi], ["Status", r.status === "BELUM DIPASTIKAN" ? null : st.label], ["Tanggal dioperasikan", r.tanggalOperasi],
       ["Nama aset", r.namaAset], ["Lokasi awal", r.lokasiAwal], ["Keterangan", r.keterangan, { wide: true, pre: true }]
     ]), "location") +
-    (typeof TAHI !== "undefined" ? TAHI.detail(r) : "") +
     sec("Informasi aset", tdbDl([
       ["Nomor TID", r.nomorTid], ["Nomor asset", r.nomorAsset],
       ["Nilai aset (referensi 1)", tdbNilai(r.nilaiAset1, r.refAset1), { html: true, span2: true }],
@@ -1213,6 +1209,7 @@ const PAGES = {
 };
 /* Tanggal "Diperbarui" di topbar: halaman boleh mendaftarkan tanggalnya sendiri lewat window.PAGE_UPDATED[id]() */
 const UPDATED_DEFAULT = "3 Okt 2026";
+const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 function fmtTanggal(d) {
   const m = String(d || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${+m[3]} ${BULAN[+m[2] - 1]} ${m[1]}` : String(d || "");

@@ -77,7 +77,7 @@
    </div>
    <div class="ab-filters an-filters" id="soFilter"><div class="ab-chips" id="soSt" role="group" aria-label="Filter status sensor"></div>
     <div class="ab-filter-right"><select id="soUptSel" aria-label="Filter UPT"></select><select id="soUltgSel" aria-label="Filter ULTG"></select><select id="soMerkSel" aria-label="Filter merk"></select>
-     <div class="search">${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>').replace("<svg", '<svg class="ic"')}<input id="soQ" type="search" placeholder="Cari ULTG, merk, type, serial number…" aria-label="Cari alat"></div></div></div>
+     <div class="search">${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>').replace("<svg", '<svg class="ic"')}<input id="soQ" type="search" placeholder="Cari ULTG, merk, type, serial number…" aria-label="Cari alat"></div><button class="btn ghost" type="button" id="soReset">${svg('<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5"/>')}Reset filter</button></div></div>
    <p class="muted ab-shown" id="soShown"></p>
    <div class="card"><div class="table-wrap ab-table so-table"><table class="table"><thead id="soHead"></thead><tbody id="soRows"></tbody></table><div class="empty" id="soEmpty" hidden>Tidak ada alat yang cocok dengan filter.</div></div></div>`;
   document.body.insertAdjacentHTML("beforeend", `<dialog class="modal modal-lg" id="soDlg" aria-labelledby="soDlgT"><div class="modal-wrap">
@@ -144,6 +144,7 @@
     $("#soHead").innerHTML = `<tr>${COL.map(([c, l]) => `<th aria-sort="${k === c ? (dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-sort="${c}">${l}${k === c ? (dir < 0 ? " ▾" : " ▴") : ""}</button></th>`).join("")}</tr>`;
     $("#soRows").innerHTML = L.map(a => `<tr data-alat="${a.i}" tabindex="0"><td>${badge(a)}</td><td><b>${esc(a.ultg)}</b><div class="muted sm">${esc(a.upt)}</div></td><td><b>${esc(a.merk)}</b> ${esc(a.tipe)}<div class="muted sm">SN ${esc(a.sn || "—")}${a.id ? ` · ${esc(a.id)}` : ""}${a.baru ? ` · ${esc(cap(a.baru))}` : ""}</div></td>
       <td><b>${tSisa(a)}</b></td><td class="sm">${tHabis(a)}</td><td class="sm">${a.life === null ? "—" : `${fmt(a.life)} hari`}${a.stSheet ? `<div class="muted">${esc(cap(a.stSheet))} per ${fmtTanggal(D.acuan)}</div>` : ""}</td><td class="sm">${rusak(a) ? `<span class="badge bad">Rusak</span>` : esc(cap(a.kondisi) || "—")}${a.anom ? `<div class="so-an">${esc(a.anom.replace(/\s+/g, " ").slice(0, 70))}${a.anom.length > 70 ? "…" : ""}</div>` : ""}</td></tr>`).join("");
+    $("#soReset").disabled = !(S.st || S.upt || S.ultg || S.merk || S.q.trim());
     $("#soEmpty").hidden = L.length > 0; $("#soShown").innerHTML = `Menampilkan <b>${L.length}</b> dari ${D.alat.length} alat`;
   }
   function render() { kepala(); kpi(); lifetime(); kesiapan(); jadwal(); tumpuk("#soUpt", "upt", U); tumpuk("#soMerk", "merk", v => v); tabel(); if (typeof setUpdated === "function" && location.hash === "#so2") setUpdated("so2"); }
@@ -172,6 +173,7 @@
     else if (x = g("[data-merk]")) { S.merk = S.merk === x.dataset.merk ? "" : x.dataset.merk; render(); }
     else if (x = g("[data-ultg]")) { Object.assign(S, { ultg: x.dataset.ultg, q: "", st: "", upt: "", merk: "" }); $("#soQ").value = ""; render(); $("#soFilter").scrollIntoView({ behavior: "smooth", block: "center" }); }
     else if (x = g("[data-sort]")) { const k = x.dataset.sort; S.sort = { k, dir: S.sort.k === k ? -S.sort.dir : 1 }; tabel(); $(`#soHead [data-sort="${k}"]`).focus(); }
+    else if (g("#soReset")) { Object.assign(S, { st: "", upt: "", ultg: "", merk: "", q: "" }); $("#soQ").value = ""; render(); }
     else if (g("#soReload")) muat(true);
     else if (x = g("[data-alat]")) rinci(+x.dataset.alat);
   });

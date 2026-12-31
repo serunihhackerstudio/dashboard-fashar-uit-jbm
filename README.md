@@ -14,7 +14,7 @@ Functional web prototype hasil redesign dari Dashboard FASHAR Looker Studio.
 8. Alat Berat *(grup tersendiri: Alat Berat & Alat Bantu — Database Kesiapan Alat Berat UIT JBM; data dummy, menunggu sinkronisasi data dari aplikasi WARNOTO)*
 9. Filter Minyak *(Alat Berat & Alat Bantu — data unit filter minyak trafo dari `FILTER_MINYAK_UIT_JBM.xlsx`)*
 10. HV Test *(Alat Berat & Alat Bantu — alat uji tegangan tinggi, live dari sheet `7. ALAT HV TEST (NEW)`: kartu per alat, grafik kondisi & umur, tabel, detail, tambah/edit & foto)*
-10a. Anomali Alat Uji *(Alat Berat & Alat Bantu — monitoring laporan anomali alat uji dari export SIMANJI: KPI status verifikasi, alur penanganan, per UPT, tren bulanan, jenis alat & merk, kondisi sebelum→sesudah, alat dengan anomali berulang, tabel & detail; `anomali.js`, data `data/anomali-alat-uji.js`)*
+10a. Anomali Alat Uji *(section **Alat Uji** — monitoring laporan anomali alat uji dari export SIMANJI: KPI status verifikasi, alur penanganan, per UPT, tren bulanan, jenis alat & merk, kondisi sebelum→sesudah, alat dengan anomali berulang, tabel & detail; `anomali.js`, data `data/anomali-alat-uji.js`)*
 11. AO *(section **RKAU** — monitoring program kerja AO, nilai rupiah diburamkan sampai token dimasukkan; data dari spreadsheet RKAU sheet `MONITORING AO`)*
 12. Panduan *(kelompok **Bantuan** — panduan penggunaan: mulai cepat, mengenal tampilan, panduan & alur sumber data per menu, cara mengedit, kode akses, FAQ; dengan pencarian — `guide.js`. Menu tersembunyi tidak ikut ditampilkan)*
 
@@ -106,7 +106,7 @@ python3 tools/xlsx_to_trafo_db.py "DATABASE_ALAT_BERAT_UIT_JBM.xlsx"
 - Bila Apps Script belum diperbarui atau gagal diakses, dashboard memakai data cadangan `data/tower-emergency.js` (atau data live terakhir yang berhasil dimuat). Foto item memakai foto langsung dari spreadsheet, dengan foto lokal `assets/tower/` sebagai cadangan.
 - Memperbarui data cadangan: `python3 tools/sheet_tower_to_js.py` (membaca tampilan HTML spreadsheet agar sel gabungan, kolom tersembunyi, dan gambar dalam sel terbaca; foto disimpan di `assets/tower/`), lalu commit `data/tower-emergency.js` dan `assets/tower/`. Spreadsheet harus dapat dibuka dengan link. Titik peta per lokasi ada di `SHEETS` pada skrip tersebut (perkiraan).
 
-### Anomali Alat Uji (Alat Berat & Alat Bantu)
+### Anomali Alat Uji (section Alat Uji)
 - Sumber: export SIMANJI **DATA ANOMALI ALAT UJI** (.xlsx). Memperbarui data: `python3 tools/xlsx_anomali_to_js.py "DATA_ANOMALI_ALAT_UJI_<dd-mm-yyyy>.xlsx"` lalu commit `data/anomali-alat-uji.js`. Tanggal di nama file menjadi tanggal **Diperbarui**; baris "Ringkasan" di akhir tabel tidak dihitung; nilai kondisi berformat persen (mis. 0.5) ditampilkan "50%" seperti di Excel.
 - **Prioritas penanganan** (`anomali-prioritas.js`): P1 Kritis (tidak dapat dipakai / bahaya), P2 Tinggi (hasil tidak valid, tidak lolos kalibrasi, error), P3 Sedang (baterai, layar, kabel/probe, software), P4 Rendah (minor/administratif), dari kata kunci kolom Anomali/Kerusakan (+ Kesimpulan; Kronologi untuk tanda bahaya). Penyesuaian: kondisi sesudah Normal turun 1 tingkat, sesudah 50% P1→P2, prioritas FASHAR "Tinggi" minimal P2, issue close ditandai selesai. Aturan & kategori dapat disesuaikan di file tersebut. Tabel diurutkan menurut prioritas dan punya tombol **Tampilkan semua data**.
 

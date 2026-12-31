@@ -897,6 +897,7 @@ details.tdb-field[open] summary::before{content:"▾ ";}
 .home-group.tone-blue{--accent:var(--primary)}
 .home-group.tone-orange{--accent:var(--p2)}
 .home-group.tone-green{--accent:var(--ok)}
+.home-group.tone-red{--accent:var(--p1)}
 .hg-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .hg-head h3{margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:10px}
 .hg-head h3::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}

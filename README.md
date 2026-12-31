@@ -16,6 +16,7 @@ Functional web prototype hasil redesign dari Dashboard FASHAR Looker Studio.
 10. HV Test *(Alat Berat & Alat Bantu — alat uji tegangan tinggi, live dari sheet `7. ALAT HV TEST (NEW)`: kartu per alat, grafik kondisi & umur, tabel, detail, tambah/edit & foto)*
 10b. Inspeksi Alat *(section **Alat Uji** — monitoring pemeriksaan alat dari export *Data Pemeriksaan*: KPI, rekap % per ULTG per bulan (heatmap), tren, cakupan per UPT & kategori, hasil kebersihan/kelengkapan/fungsi, alat dengan temuan + cek laporan anomali, tabel per alat & riwayat; `inspeksi.js`, data `data/inspeksi-alat.js`)*
 10a. Anomali Alat Uji *(section **Alat Uji** — monitoring laporan anomali alat uji dari export SIMANJI: KPI status verifikasi, alur penanganan, per UPT, tren bulanan, jenis alat & merk, kondisi sebelum→sesudah, alat dengan anomali berulang, tabel & detail; `anomali.js`, data `data/anomali-alat-uji.js`)*
+10c. Sensor SO2 *(section **Alat Uji** — sisa lifetime sensor SO2 pada SF6 Multi Analyzer: status hari ini, kesiapan per ULTG, jadwal habis)*
 11. AO *(section **RKAU** — monitoring program kerja AO, nilai rupiah diburamkan sampai token dimasukkan; data dari spreadsheet RKAU sheet `MONITORING AO`)*
 12. Panduan *(kelompok **Bantuan** — panduan penggunaan: mulai cepat, mengenal tampilan, panduan & alur sumber data per menu, cara mengedit, kode akses, FAQ; dengan pencarian — `guide.js`. Menu tersembunyi tidak ikut ditampilkan)*
 
@@ -120,6 +121,12 @@ python3 tools/xlsx_to_trafo_db.py "DATABASE_ALAT_BERAT_UIT_JBM.xlsx"
 ### Inspeksi Alat (section Alat Uji)
 - Sumber: export **Data Pemeriksaan** (XML Spreadsheet 2003 `.xls`) dengan sheet *Rekap* (UPT, ULTG, Total Alat, Jan–Des %) dan *Pemeriksaan per Peralatan* (satu baris per pemeriksaan; alat yang belum pernah diperiksa satu baris berstatus "Belum"). Memperbarui: `python3 tools/xls_inspeksi_to_js.py "<file>.xls"` lalu commit `data/inspeksi-alat.js`.
 - % rekap = alat yang diperiksa pada bulan itu ÷ total alat ULTG (tahun data terakhir). Temuan = hasil pemeriksaan terakhir *Tidak Normal / Tidak Lengkap / Tidak Bersih*; dicocokkan lewat ID alat dengan data menu Anomali Alat Uji.
+
+### Sensor SO2 (section Alat Uji)
+- Sumber: spreadsheet *Monitoring Lifetime Sensor SO2 SF6 Analyzer*, sheet **DATA** (tabel utama; berhenti di baris kosong pertama). Tampilan: `so2.js`.
+- Kolom LIFETIME berlaku pada tanggal di judul kolomnya (mis. `PER TANGGAL 09/07/2026`). Tanggal habis = tanggal itu + lifetime; sisa hari dihitung terhadap hari ini. Lifetime 0 = habis, tanggal pasti tidak tercatat.
+- **Live:** isi `so2SheetId` di `config.js` (akses link harus *Viewer*, karena config.js publik). Browser membaca CSV sheet langsung, tanpa Apps Script.
+- **Salinan** (bila `so2SheetId` kosong / gagal dimuat): `python3 tools/csv_so2_to_js.py <DATA.csv> <YYYY-MM-DD>` lalu commit `data/sensor-so2.js`.
 
 ### Anomali Alat Uji (section Alat Uji)
 - Sumber: export SIMANJI **DATA ANOMALI ALAT UJI** (.xlsx). Memperbarui data: `python3 tools/xlsx_anomali_to_js.py "DATA_ANOMALI_ALAT_UJI_<dd-mm-yyyy>.xlsx"` lalu commit `data/anomali-alat-uji.js`. Tanggal di nama file menjadi tanggal **Diperbarui**; baris "Ringkasan" di akhir tabel tidak dihitung; nilai kondisi berformat persen (mis. 0.5) ditampilkan "50%" seperti di Excel.

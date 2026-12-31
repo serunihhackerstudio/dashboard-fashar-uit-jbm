@@ -25,12 +25,34 @@
 
   const PRIO = window.anomaliPrioritas || (() => ({ lvl: 3, k: "P3", l: "Sedang", c: "#D97706", kat: "—", alasan: "", notes: [] }));
   const LV = window.ANOMALI_PRIO_LEVELS || {};
-  const ROWS = DOC.rows.map((r, i) => ({ ...r, i, p: PRIO(r), upt: r.upt || "Tanpa UPT", jenis: jenisOf(r.nama), pakai: cap((String(r.nama).split(" - ")[1] || "").trim()),
+  /* ---------- Usulan tindak lanjut (perbaikan / pengadaan), disimpan di browser ini ---------- */
+  const US_KEY = "fashar-anomali-usulan-v1";
+  const JU = { perbaikan: { l: "Usulan perbaikan", s: "Perbaikan", c: "#0EA5A4" }, pengadaan: { l: "Usulan pengadaan", s: "Pengadaan", c: "#7C3AED" } };
+  let US = (() => { try { return JSON.parse(localStorage.getItem(US_KEY) || "{}") || {}; } catch (e) { return {}; } })();
+  const saveUS = () => { try { localStorage.setItem(US_KEY, JSON.stringify(US)); } catch (e) { toast("Pilihan usulan tidak dapat disimpan di browser ini"); } };
+  const keyOf = r => [r.id || "-", r.tgl || "-", r.no].join("|");
+  // saran otomatis: pengadaan bila kesimpulan/mitigasi/catatan menyebut alat baru, pengadaan, penggantian alat, atau alat obsolete
+  const saranOf = r => /pengadaan|alat (uji )?baru|ganti baru|diganti baru|penggantian alat|ganti alat|alat pengganti baru|usulan alat|minta ganti|obsolete|obsolate/i.test([r.kesimpulan, r.mitigasi, r.catatan, r.tindak].join(" ")) || /obsolete/i.test(r.sesudah || "") ? "pengadaan" : "perbaikan";
+  const SEL = new Set();
+  const usOf = r => US[r.key] || null;
+  const usBadge = r => { const u = usOf(r); return u ? `<span class="an-us" style="--c:${JU[u.jenis].c}">${svg('<path d="M20 6 9 17l-5-5"/>')}${JU[u.jenis].l}</span>` : ""; };
+  function setUsulan(keys, jenis, catatan) {
+    const now = new Date().toISOString().slice(0, 10);
+    keys.forEach(k => {
+      if (!jenis) { delete US[k]; return; }
+      const r = ROWS.find(x => x.key === k); if (!r) return;
+      const j = jenis === "saran" ? r.saran : jenis;
+      US[k] = { jenis: j, catatan: catatan != null ? catatan : (US[k] && US[k].catatan) || "", at: (US[k] && US[k].at) || now };
+    });
+    saveUS();
+  }
+
+  const ROWS = DOC.rows.map((r, i) => ({ ...r, i, p: PRIO(r), key: keyOf(r), saran: saranOf(r), upt: r.upt || "Tanpa UPT", jenis: jenisOf(r.nama), pakai: cap((String(r.nama).split(" - ")[1] || "").trim()),
     status: r.status || "Tanpa status", issue: (r.issue || "OPEN").toUpperCase(), thn: String(r.tgl || "").slice(0, 4), bln: String(r.tgl || "").slice(0, 7) }));
   const byId = new Map(); ROWS.forEach(r => { if (r.id) { if (!byId.has(r.id)) byId.set(r.id, []); byId.get(r.id).push(r); } });
   const ULANG = [...byId.entries()].filter(([, v]) => v.length > 1).map(([id, v]) => ({ id, n: v.length, r: v.slice().sort((a, b) => b.tgl.localeCompare(a.tgl)) })).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));
 
-  const S = { st: "", issue: "", prio: "", pl: 0, upt: "", ultg: "", jenis: "", thn: "", alat: "", q: "", sort: { k: "pl", dir: 1 }, page: 1, all: false };
+  const S = { us: "", st: "", issue: "", prio: "", pl: 0, upt: "", ultg: "", jenis: "", thn: "", alat: "", q: "", sort: { k: "pl", dir: 1 }, page: 1, all: false };
   const PER = 20;
 
   sec.innerHTML = `
@@ -67,13 +89,25 @@
      <select id="anUptSel" aria-label="Filter UPT"></select>
      <select id="anUltgSel" aria-label="Filter ULTG"></select>
      <select id="anThnSel" aria-label="Filter tahun"></select>
+     <select id="anUsSel" aria-label="Filter usulan"><option value="">Semua usulan</option><option value="ada">Sudah diusulkan</option><option value="perbaikan">Usulan perbaikan</option><option value="pengadaan">Usulan pengadaan</option><option value="belum">Belum diusulkan</option></select>
      <div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="anSearch" type="search" placeholder="Cari alat, ID, SN, anomali, GI…" aria-label="Cari laporan anomali"></div>
     </div>
    </div>
    <p class="muted ab-shown" id="anShown"></p>
+   <div class="an-bulk" id="anBulk" hidden></div>
    <div class="card">
     <div class="table-wrap ab-table an-table"><table class="table"><thead id="anHead"></thead><tbody id="anRows"></tbody></table><div class="empty" id="anEmpty" hidden>Tidak ada laporan yang cocok dengan filter.</div></div>
     <div class="card-foot tdb-foot"><span class="muted" id="anCount"></span><span class="te-pager an-pager" id="anPager"></span></div>
+   </div>
+
+   <div class="card an-us-card" id="anUsCard">
+    <div class="card-head"><div><h3>Daftar usulan tindak lanjut</h3><p>Alat yang dipilih untuk diusulkan <b>perbaikan</b> atau <b>pengadaan</b> · pedoman penyesuaian di SIMANJI</p></div>
+     <div class="an-us-act">
+      <button type="button" class="btn primary sm" id="anUsXlsx">${svg('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>')}Unduh Excel</button>
+      <button type="button" class="btn ghost sm" id="anUsCopy">${svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>')}Salin tabel</button>
+      <label class="btn ghost sm" title="Muat kembali daftar usulan dari file Excel hasil unduhan">${svg('<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>')}Impor Excel<input type="file" id="anUsImport" accept=".xlsx" hidden></label>
+      <button type="button" class="btn ghost sm an-danger" id="anUsClear">Hapus semua</button></div></div>
+    <div class="card-body" id="anUsBody"></div>
    </div>`;
 
   document.body.insertAdjacentHTML("beforeend", `<dialog class="modal modal-lg" id="anDialog" aria-labelledby="anDlgTitle"><div class="modal-wrap">
@@ -90,6 +124,7 @@
     const q = S.q.trim().toLowerCase();
     return ROWS.filter(r => (skip === "st" || !S.st || r.status === S.st) && (!S.issue || r.issue === S.issue) && (!S.prio || r.prioritas === S.prio)
       && (skip === "upt" || !S.upt || r.upt === S.upt) && (!S.ultg || r.ultg === S.ultg) && (skip === "jenis" || !S.jenis || r.jenis === S.jenis)
+      && (!S.us || (S.us === "ada" ? !!US[r.key] : S.us === "belum" ? !US[r.key] : (US[r.key] && US[r.key].jenis === S.us)))
       && (!S.thn || r.thn === S.thn) && (!S.alat || r.id === S.alat) && (skip === "pl" || !S.pl || r.p.lvl === S.pl)
       && (!q || [r.id, r.nama, r.merk, r.tipe, r.sn, r.upt, r.ultg, r.gi, r.anomali, r.kronologi, r.mitigasi, r.kesimpulan, r.kode, r.catatan].join(" ").toLowerCase().includes(q)));
   }
@@ -187,9 +222,11 @@
     const per = S.all ? Math.max(1, L.length) : PER;
     const pages = Math.max(1, Math.ceil(L.length / per)); S.page = Math.min(S.page, pages);
     const P = L.slice((S.page - 1) * per, S.page * per);
-    $("#anHead").innerHTML = `<tr>${COLS.map(([key, l]) => `<th class="sortable${k === key ? " on" : ""}" data-sort="${key}">${l}${k === key ? (dir < 0 ? " ▾" : " ▴") : ""}</th>`).join("")}</tr>`;
-    $("#anRows").innerHTML = P.map(r => `<tr data-i="${r.i}" tabindex="0"${r.p.selesai ? ' class="an-done"' : ""}>
-      <td>${prioBadge(r)}<div class="muted sm an-pkat">${r.p.selesai ? "Selesai (issue close)" : esc(r.p.kat)}</div></td>
+    const allSel = P.length && P.every(r => SEL.has(r.key));
+    $("#anHead").innerHTML = `<tr><th class="an-chk"><input type="checkbox" id="anSelAll" aria-label="Pilih semua baris yang tampil"${allSel ? " checked" : ""}></th>${COLS.map(([key, l]) => `<th class="sortable${k === key ? " on" : ""}" data-sort="${key}">${l}${k === key ? (dir < 0 ? " ▾" : " ▴") : ""}</th>`).join("")}</tr>`;
+    $("#anRows").innerHTML = P.map(r => `<tr data-i="${r.i}" tabindex="0" class="${r.p.selesai ? "an-done " : ""}${SEL.has(r.key) ? "an-sel" : ""}">
+      <td class="an-chk"><input type="checkbox" data-sel="${esc(r.key)}" aria-label="Pilih ${esc(r.jenis)} ${esc(r.id || "")}"${SEL.has(r.key) ? " checked" : ""}></td>
+      <td>${prioBadge(r)}<div class="muted sm an-pkat">${r.p.selesai ? "Selesai (issue close)" : esc(r.p.kat)}</div>${usBadge(r)}</td>
       <td class="an-tgl">${esc(tgl(r.tgl))}</td>
       <td><b>${esc(r.jenis)}</b>${r.pakai ? `<span class="muted sm"> · ${esc(r.pakai)}</span>` : ""}<div class="muted sm">${esc(r.id || "—")} · ${esc([r.merk, r.tipe].filter(Boolean).join(" ") || "—")}${byId.get(r.id) && byId.get(r.id).length > 1 ? ` <span class="badge warn">${byId.get(r.id).length}× anomali</span>` : ""}</div></td>
       <td><b class="sm">${esc(r.upt)}</b><div class="muted sm">${esc(r.ultg || "—")}${r.gi ? " · " + esc(r.gi) : ""}</div></td>
@@ -202,7 +239,87 @@
     const allBtn = L.length > PER ? `<button type="button" class="btn ${S.all ? "ghost" : "primary"} sm" data-all="1">${S.all ? `Tampilkan ${PER} per halaman` : `Tampilkan semua data (${L.length})`}</button>` : "";
     $("#anPager").innerHTML = allBtn + (pages > 1 ? `<button type="button" class="btn ghost sm" data-page="${S.page - 1}" ${S.page <= 1 ? "disabled" : ""}>‹</button><span class="muted sm">Hal. <b>${S.page}</b>/${pages}</span><button type="button" class="btn ghost sm" data-page="${S.page + 1}" ${S.page >= pages ? "disabled" : ""}>›</button>` : "");
   }
-  function render() { renderKpi(); renderPrio(); renderCharts(); renderFilters(); renderTable(); }
+  function render() { renderKpi(); renderPrio(); renderCharts(); renderFilters(); renderTable(); renderBulk(); renderUsulan(); }
+
+  /* ---------- Pemilihan & daftar usulan ---------- */
+  function renderBulk() {
+    const n = SEL.size, sel = ROWS.filter(r => SEL.has(r.key)), sp = sel.filter(r => r.saran === "pengadaan").length;
+    $("#anBulk").hidden = !n;
+    if (!n) return;
+    $("#anBulk").innerHTML = `<span class="an-bulk-n"><b>${n}</b> laporan dipilih</span>
+      <button type="button" class="btn sm an-b-fix" data-bulk="perbaikan">${svg('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4 2.5-2.5Z"/>')}Usulkan perbaikan</button>
+      <button type="button" class="btn sm an-b-buy" data-bulk="pengadaan">${svg('<path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/>')}Usulkan pengadaan</button>
+      <button type="button" class="btn ghost sm" data-bulk="saran" title="Perbaikan / pengadaan otomatis menurut isi kesimpulan & catatan">Sesuai saran (${n - sp} perbaikan · ${sp} pengadaan)</button>
+      <button type="button" class="btn ghost sm" data-bulk="hapus">Hapus dari usulan</button>
+      <button type="button" class="btn ghost sm" data-bulk="batal">Batal pilih</button>`;
+  }
+  const usRows = () => ROWS.filter(r => US[r.key]).sort((a, b) => a.p.lvl - b.p.lvl || a.upt.localeCompare(b.upt) || b.tgl.localeCompare(a.tgl));
+  function renderUsulan() {
+    const L = usRows(), nP = L.filter(r => US[r.key].jenis === "perbaikan").length, nB = L.length - nP;
+    $("#anUsXlsx").disabled = $("#anUsCopy").disabled = $("#anUsClear").disabled = !L.length;
+    if (!L.length) {
+      $("#anUsBody").innerHTML = `<div class="an-us-empty">${svg('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>')}<div><b>Belum ada alat yang diusulkan.</b><p>Centang laporan pada tabel di atas lalu pilih <b>Usulkan perbaikan</b> atau <b>Usulkan pengadaan</b>, atau buka detail laporan dan pilih jenis usulannya. Pilihan tersimpan di browser komputer ini; gunakan <b>Unduh Excel</b> untuk membagikan atau memindahkannya.</p></div></div>`;
+      return;
+    }
+    const byUpt = new Map(); L.forEach(r => { const x = byUpt.get(r.upt) || { p: 0, b: 0 }; US[r.key].jenis === "perbaikan" ? x.p++ : x.b++; byUpt.set(r.upt, x); });
+    const pl = l => L.filter(r => r.p.lvl === l).length;
+    $("#anUsBody").innerHTML = `<div class="an-us-sum">
+        <div style="--c:${JU.perbaikan.c}"><b>${nP}</b><span>Usulan perbaikan</span></div>
+        <div style="--c:${JU.pengadaan.c}"><b>${nB}</b><span>Usulan pengadaan</span></div>
+        <div><b>${new Set(L.map(r => r.id).filter(Boolean)).size}</b><span>Alat (ID unik)</span></div>
+        <div class="an-us-pl">${[1, 2, 3, 4].map(l => `<span style="--c:${(LV[l] || {}).c}">${(LV[l] || {}).k} <b>${pl(l)}</b></span>`).join("")}</div>
+      </div>
+      <div class="an-us-upt">${[...byUpt.entries()].sort((a, b) => (b[1].p + b[1].b) - (a[1].p + a[1].b)).map(([u, x]) => `<span><b>${esc(u.replace(/^UPT /, ""))}</b> ${x.p ? `<i style="--c:${JU.perbaikan.c}">${x.p} perbaikan</i>` : ""}${x.b ? `<i style="--c:${JU.pengadaan.c}">${x.b} pengadaan</i>` : ""}</span>`).join("")}</div>
+      <div class="table-wrap an-us-table"><table class="table"><thead><tr><th>No</th><th>Prioritas</th><th>Alat uji</th><th>Lokasi</th><th>Anomali / kesimpulan</th><th>Jenis usulan</th><th>Catatan usulan</th><th></th></tr></thead><tbody>
+      ${L.map((r, n) => { const u = US[r.key]; return `<tr data-uk="${esc(r.key)}">
+        <td class="num">${n + 1}</td><td>${prioBadge(r)}</td>
+        <td><b>${esc(r.jenis)}</b><div class="muted sm">${esc(r.id || "—")} · ${esc([r.merk, r.tipe].filter(Boolean).join(" ") || "—")}${r.sn ? " · SN " + esc(r.sn) : ""}</div></td>
+        <td class="sm"><b>${esc(r.upt)}</b><div class="muted">${esc(r.ultg || "—")}${r.gi ? " · " + esc(r.gi) : ""}</div></td>
+        <td class="sm"><div class="an-txt">${esc(r.anomali || "—")}</div>${r.kesimpulan ? `<div class="muted an-txt">Kesimpulan: ${esc(r.kesimpulan)}</div>` : ""}</td>
+        <td><select data-ujenis aria-label="Jenis usulan">${Object.entries(JU).map(([k, v]) => `<option value="${k}"${u.jenis === k ? " selected" : ""}>${v.s}</option>`).join("")}</select>${u.jenis !== r.saran ? `<div class="muted sm">saran: ${JU[r.saran].s}</div>` : ""}</td>
+        <td><input type="text" data-ucat value="${esc(u.catatan || "")}" placeholder="mis. kirim ke pabrikan, anggaran 2027" maxlength="300"></td>
+        <td><button type="button" class="icon-btn sm" data-udel title="Hapus dari usulan" aria-label="Hapus dari usulan">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button></td></tr>`; }).join("")}
+      </tbody></table></div>
+      <p class="muted sm an-note">Tersimpan di browser komputer ini (${L.length} usulan). Unduh Excel untuk dijadikan pedoman penyesuaian di SIMANJI atau untuk dipindahkan ke komputer lain (lewat Impor Excel).</p>`;
+  }
+  const EXPORT_COLS = [["No", (r, n) => n + 1], ["Jenis Usulan", r => JU[US[r.key].jenis].s], ["Prioritas", r => `${r.p.k} ${r.p.l}`], ["Kategori Kerusakan", r => r.p.kat],
+    ["ID Alat", r => r.id], ["Nama Alat", r => r.nama], ["Merk", r => r.merk], ["Type", r => r.tipe], ["Serial Number", r => r.sn], ["UPT", r => r.upt], ["ULTG", r => r.ultg], ["Gardu Induk", r => r.gi],
+    ["Tgl. Anomali", r => r.tgl], ["Anomali / Kerusakan", r => r.anomali], ["Kesimpulan", r => r.kesimpulan], ["Kondisi Sebelum", r => r.sebelum], ["Kondisi Sesudah", r => r.sesudah],
+    ["Status Verifikasi", r => r.status], ["Kode Evaluasi", r => r.kode], ["Issue", r => r.issue], ["Catatan Usulan", r => US[r.key].catatan || ""], ["Tanggal Diusulkan", r => US[r.key].at || ""], ["Kunci Data", r => r.key]];
+  const loadXLSX = () => window.XLSX ? Promise.resolve(window.XLSX) : new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "vendor/xlsx/xlsx.mini.min.js"; sc.onload = () => res(window.XLSX); sc.onerror = () => rej(new Error("Pustaka Excel gagal dimuat")); document.head.appendChild(sc); });
+  async function exportXlsx() {
+    const L = usRows(); if (!L.length) return;
+    try {
+      const X = await loadXLSX();
+      const data = L.map((r, n) => Object.fromEntries(EXPORT_COLS.map(([h, f]) => [h, f(r, n) ?? ""])));
+      const ws = X.utils.json_to_sheet(data, { header: EXPORT_COLS.map(c => c[0]) });
+      ws["!cols"] = EXPORT_COLS.map(([h]) => ({ wch: /Anomali|Kesimpulan|Catatan/.test(h) ? 45 : /Nama Alat|Kategori/.test(h) ? 30 : /Kunci/.test(h) ? 28 : 14 }));
+      ws["!autofilter"] = { ref: ws["!ref"] };
+      const nP = L.filter(r => US[r.key].jenis === "perbaikan").length;
+      const sum = [["Usulan Tindak Lanjut Anomali Alat Uji"], ["Sumber data", `${DOC.sistem || "SIMANJI"} · ${DOC.source} (per ${DOC.per})`], ["Tanggal unduh", new Date().toISOString().slice(0, 10)], [],
+        ["Usulan perbaikan", nP], ["Usulan pengadaan", L.length - nP], ["Total usulan", L.length], [], ["Per UPT", "Perbaikan", "Pengadaan"],
+        ...[...new Set(L.map(r => r.upt))].sort().map(u => [u, L.filter(r => r.upt === u && US[r.key].jenis === "perbaikan").length, L.filter(r => r.upt === u && US[r.key].jenis === "pengadaan").length]),
+        [], ["Per prioritas", "Jumlah"], ...[1, 2, 3, 4].map(l => [`${(LV[l] || {}).k} ${(LV[l] || {}).l}`, L.filter(r => r.p.lvl === l).length])];
+      const ws2 = X.utils.aoa_to_sheet(sum); ws2["!cols"] = [{ wch: 28 }, { wch: 40 }, { wch: 12 }];
+      const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Usulan"); X.utils.book_append_sheet(wb, ws2, "Ringkasan");
+      X.writeFile(wb, `Usulan_Tindak_Lanjut_Anomali_Alat_Uji_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      toast(`${L.length} usulan diunduh ke Excel`);
+    } catch (e) { toast(String(e.message || e)); }
+  }
+  async function importXlsx(file) {
+    try {
+      const X = await loadXLSX(), wb = X.read(await file.arrayBuffer(), { type: "array" });
+      const rows = X.utils.sheet_to_json(wb.Sheets["Usulan"] || wb.Sheets[wb.SheetNames[0]], { defval: "" });
+      let ok = 0, miss = 0;
+      rows.forEach(x => {
+        const r = ROWS.find(y => y.key === String(x["Kunci Data"] || "").trim()); if (!r) { miss++; return; }
+        const j = /pengadaan/i.test(x["Jenis Usulan"]) ? "pengadaan" : "perbaikan";
+        US[r.key] = { jenis: j, catatan: String(x["Catatan Usulan"] || ""), at: String(x["Tanggal Diusulkan"] || "") || new Date().toISOString().slice(0, 10) }; ok++;
+      });
+      saveUS(); render();
+      toast(`${ok} usulan dimuat dari Excel${miss ? ` · ${miss} baris tidak cocok dengan data saat ini` : ""}`);
+    } catch (e) { toast("File tidak dapat dibaca: " + String(e.message || e)); }
+  }
   const reset = () => { S.page = 1; render(); };
 
   /* ---------- Detail ---------- */
@@ -219,10 +336,15 @@
         <div class="an-dprio-top">${prioBadge(r)}<span><b>${esc(r.p.kat)}</b>${r.p.selesai ? ` · <span class="badge ok">Selesai (issue close)</span>` : ""}<small>${esc(r.p.d || "")}</small></span></div>
         <ul class="an-dprio-why"><li>${esc(r.p.alasan)}${r.p.base !== r.p.lvl ? ` → awalnya ${esc((LV[r.p.base] || {}).k || "")}` : ""}</li>${r.p.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
         <p class="an-dprio-act"><b>Saran tindak lanjut:</b> ${esc(r.p.act || "")}</p></section>
+      <section class="dsec an-dus"><h4>Usulan tindak lanjut <small>pedoman SIMANJI</small></h4>
+        <div class="an-dus-opts" role="radiogroup" aria-label="Jenis usulan">${[["perbaikan", JU.perbaikan.l], ["pengadaan", JU.pengadaan.l], ["", "Tidak diusulkan"]].map(([v, l]) => `<label class="an-dus-opt${(usOf(r) ? usOf(r).jenis : "") === v ? " on" : ""}" style="--c:${v ? JU[v].c : "var(--text-3)"}"><input type="radio" name="anDus" value="${v}"${(usOf(r) ? usOf(r).jenis : "") === v ? " checked" : ""}>${l}${v && r.saran === v ? ` <em>saran</em>` : ""}</label>`).join("")}</div>
+        <input type="text" class="an-dus-cat" id="anDusCat" data-k="${esc(r.key)}" value="${esc(usOf(r) ? usOf(r).catatan : "")}" placeholder="Catatan usulan (opsional), mis. kirim ke pabrikan / masuk anggaran 2027" maxlength="300"${usOf(r) ? "" : " disabled"}>
+        <p class="muted sm">Saran otomatis: <b>${JU[r.saran].s}</b> — berdasarkan isi kesimpulan, mitigasi, dan catatan. Pilihan langsung tersimpan.</p></section>
       <section class="dsec"><h4>Kondisi alat</h4><div class="an-kond-big">${kondPair(r)}</div></section>
       <section class="dsec"><h4>Status & evaluasi FASHAR</h4><dl class="dgrid">${dd("Status verifikasi", stBadge(r.status))}${dd("Kode evaluasi", esc(r.kode))}${dd("Issue", issueBadge(r.issue))}${dd("Prioritas", esc(r.prioritas))}${dd("Tindak lanjut", esc(r.tindak))}${dd("Catatan", esc(r.catatan), "wide")}</dl></section>
       ${hist.length ? `<section class="dsec"><h4>Riwayat anomali alat ini <small>${hist.length + 1} laporan</small></h4><ul class="an-hist">${hist.map(h => `<li data-open="${h.i}" tabindex="0"><span>${esc(tgl(h.tgl))}</span><b>${esc(h.anomali || "—")}</b>${stBadge(h.status)}</li>`).join("")}</ul></section>` : ""}
       <p class="muted sm">Sumber: ${esc(DOC.sistem || "SIMANJI")} · ${esc(DOC.source)}</p>`;
+    $("#anDialog").dataset.k = r.key;
     $("#anDialog").showModal();
   }
 
@@ -325,6 +447,15 @@
     if (t.closest("[data-all]")) { S.all = !S.all; S.page = 1; renderTable(); return $("#anShown").scrollIntoView({ behavior: "smooth", block: "start" }); }
     const so = t.closest("[data-sort]"); if (so) { const k = so.dataset.sort; S.sort = { k, dir: S.sort.k === k ? -S.sort.dir : (k === "tgl" ? -1 : 1) }; return renderTable(); }
     const pg = t.closest("[data-page]"); if (pg && !pg.disabled) { S.page = +pg.dataset.page; renderTable(); return $("#anShown").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    if (t.closest(".an-chk")) return; // klik kotak centang tidak membuka detail
+    const bk = t.closest("[data-bulk]"); if (bk) {
+      const a = bk.dataset.bulk, keys = [...SEL];
+      if (a === "batal") { SEL.clear(); }
+      else if (a === "hapus") { setUsulan(keys, null); toast(`${keys.length} laporan dihapus dari usulan`); SEL.clear(); }
+      else { setUsulan(keys, a); toast(`${keys.length} laporan ditandai ${a === "saran" ? "sesuai saran" : JU[a].l.toLowerCase()}`); SEL.clear(); }
+      return render();
+    }
+    if (t.closest("[data-udel]")) { const k = t.closest("[data-uk]").dataset.uk; setUsulan([k], null); return render(); }
     const tr = t.closest("#anRows tr[data-i]"); if (tr) openDetail(+tr.dataset.i);
   });
   sec.addEventListener("keydown", e => { if (e.key !== "Enter") return; const x = e.target.closest("tr[data-i], [data-kpi], [data-alat]"); if (x) x.click(); });
@@ -332,7 +463,33 @@
   $("#anUptSel").addEventListener("change", e => { S.upt = e.target.value; S.ultg = ""; reset(); });
   $("#anUltgSel").addEventListener("change", e => { S.ultg = e.target.value; reset(); });
   $("#anThnSel").addEventListener("change", e => { S.thn = e.target.value; reset(); });
+  $("#anUsSel").addEventListener("change", e => { S.us = e.target.value; reset(); });
+  sec.addEventListener("change", e => {
+    const t = e.target;
+    if (t.matches("[data-sel]")) { t.checked ? SEL.add(t.dataset.sel) : SEL.delete(t.dataset.sel); t.closest("tr").classList.toggle("an-sel", t.checked); const all = $("#anSelAll"); if (all) all.checked = [...document.querySelectorAll("#anRows [data-sel]")].every(x => x.checked); return renderBulk(); }
+    if (t.id === "anSelAll") { document.querySelectorAll("#anRows [data-sel]").forEach(x => { x.checked = t.checked; t.checked ? SEL.add(x.dataset.sel) : SEL.delete(x.dataset.sel); x.closest("tr").classList.toggle("an-sel", t.checked); }); return renderBulk(); }
+    if (t.matches("[data-ujenis]")) { const k = t.closest("[data-uk]").dataset.uk; setUsulan([k], t.value); return render(); }
+    if (t.matches("[data-ucat]")) { const k = t.closest("[data-uk]").dataset.uk; if (US[k]) { US[k].catatan = t.value.trim(); saveUS(); } return; }
+    if (t.id === "anUsImport" && t.files[0]) { importXlsx(t.files[0]); t.value = ""; }
+  });
+  $("#anUsXlsx").addEventListener("click", exportXlsx);
+  $("#anUsCopy").addEventListener("click", async () => {
+    const L = usRows(), H = EXPORT_COLS.filter(c => c[0] !== "Kunci Data");
+    const tsv = [H.map(c => c[0]).join("\t"), ...L.map((r, n) => H.map(([, f]) => String(f(r, n) ?? "").replace(/[\t\n]+/g, " ")).join("\t"))].join("\n");
+    try { await navigator.clipboard.writeText(tsv); toast(`${L.length} usulan disalin — tempel di Excel / spreadsheet`); } catch (e) { toast("Gagal menyalin; gunakan Unduh Excel"); }
+  });
+  $("#anUsClear").addEventListener("click", () => { const n = Object.keys(US).length; if (!n || !confirm(`Hapus semua ${n} usulan yang tersimpan di browser ini?`)) return; US = {}; saveUS(); render(); toast("Semua usulan dihapus"); });
   $("#anSearch").addEventListener("input", e => { S.q = e.target.value; S.page = 1; renderCharts(); renderFilters(); renderTable(); });
+  $("#anDialog").addEventListener("change", e => {
+    const t = e.target, k = $("#anDialog").dataset.k;
+    if (t.name === "anDus") {
+      setUsulan([k], t.value || null, t.value ? $("#anDusCat").value.trim() : null);
+      $("#anDusCat").disabled = !t.value;
+      document.querySelectorAll("#anDlgBody .an-dus-opt").forEach(o => o.classList.toggle("on", o.querySelector("input").checked));
+      renderTable(); renderUsulan(); toast(t.value ? `Ditandai ${JU[t.value].l.toLowerCase()}` : "Dihapus dari usulan");
+    }
+    if (t.id === "anDusCat" && US[k]) { US[k].catatan = t.value.trim(); saveUS(); renderUsulan(); }
+  });
   $("#anDialog").addEventListener("click", e => {
     if (e.target === $("#anDialog")) return $("#anDialog").close();
     const h = e.target.closest("[data-open]"); if (h) openDetail(+h.dataset.open);
@@ -340,7 +497,7 @@
 
   window.PAGE_UPDATED = window.PAGE_UPDATED || {};
   window.PAGE_UPDATED.anomali = () => ({ date: DOC.per, title: `Tanggal export data ${DOC.sistem || "SIMANJI"} (${DOC.source})` });
-  window.ANOMALI_SUMMARY = () => ({ p1: ROWS.filter(r => r.p.lvl === 1 && !r.p.selesai).length, n: ROWS.length, menunggu: ROWS.filter(r => r.status === "Menunggu Verifikasi").length, open: ROWS.filter(r => r.issue !== "CLOSE").length });
+  window.ANOMALI_SUMMARY = () => ({ usulan: Object.keys(US).length, p1: ROWS.filter(r => r.p.lvl === 1 && !r.p.selesai).length, n: ROWS.length, menunggu: ROWS.filter(r => r.status === "Menunggu Verifikasi").length, open: ROWS.filter(r => r.issue !== "CLOSE").length });
 
   render();
   if (location.hash === "#anomali" && typeof setUpdated === "function") setUpdated("anomali");

@@ -1575,3 +1575,17 @@ details[open]>summary .gd-chev{transform:rotate(180deg)}
 .ia-dsum b{font-size:16px}.ia-dsum span{font-size:11.5px;color:var(--text-2)}.ia-dsum .bad{background:color-mix(in srgb,var(--p1) 12%,var(--surface))}.ia-dsum .bad b{color:var(--p1)}
 .ia-hist td{vertical-align:top}
 @media (max-width:760px){.ia-dsum{grid-template-columns:1fr 1fr}.ia-katbars li{grid-template-columns:minmax(0,1fr) 70px 38px 44px}}
+/* Inspeksi aset / MTU (AHI) di Trafo Mobile (trafo-ahi.js) */
+.tahi-kat{display:flex;flex-direction:column;gap:10px;padding:16px 18px;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.tahi-kat:hover{background:var(--surface-2)}.tahi-kat.on{outline:2px solid var(--primary);outline-offset:-2px}
+.tahi-kat small{font-size:12px;line-height:1.5;color:var(--text-2)}
+.tahi-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tahi-h b{font-size:13.5px}.tahi-h strong{font-size:24px;line-height:1}
+.tahi-bar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden}.tahi-bar i{display:block;min-width:4px}
+.tahi-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--text-2)}.tahi-leg span{display:inline-flex;align-items:center;gap:5px}.tahi-leg i{width:9px;height:9px;border-radius:3px}
+.tahi-list{margin-top:16px}.tahi-sel{display:flex;flex-wrap:wrap;gap:10px}
+.tahi-table{min-width:940px}.tahi-table td,.tahi-dt td{vertical-align:top;white-space:normal}.tahi-table tr[data-tr]{cursor:pointer}
+.tahi-dt{min-width:760px}.dsec .tahi-leg{margin:8px 0 12px}
+.tahi-warn{margin-top:4px;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--p2) 70%,var(--text))}
+.tahi-chip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px}
+.tahi-pager{display:inline-flex;align-items:center;gap:8px}
+@media (max-width:760px){.tahi-sel,.tahi-sel select{width:100%}}

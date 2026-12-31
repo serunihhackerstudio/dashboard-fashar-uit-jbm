@@ -21,6 +21,7 @@
  * GET  <url>?action=hv_photos&row=N&expect=NAMA
  * POST action: "hv_add" | "hv_update" | "hv_photo_upload" | "hv_photo_delete" | "hv_photo_cover" (baris + expect)
  * GET  <url>?action=eq_photos&kind=dcm&id=ID
+ * GET  <url>?action=ahi              → data AHI Trafo Mobile (sheet "TRAFO MOBILE AHI (NEW)"); POST action "ahi_set" = ganti isinya
  * GET  <url>?action=te_live           → tabel sheet spreadsheet DATA TOWER EMERGENCY (baca saja, cache ±50 detik)
  * POST action: "eq_seed" | "eq_add" | "eq_update" | "eq_photo_upload" | "eq_photo_delete" | "eq_photo_cover"  + kind
  *
@@ -121,7 +122,7 @@ function izinkanAkses() {
 }
 
 /* Versi Code.gs — cek deployment aktif: buka <url web app>?action=version */
-const CODE_VERSION = '2026-12-31.1 (usulan anomali alat uji)';
+const CODE_VERSION = '2026-12-31.2 (unggah data AHI Trafo Mobile)';
 
 function doGet(e) {
   try {
@@ -141,6 +142,7 @@ function doGet(e) {
     if (p.action === 'hv_photos') return json_(hvPhotos_(p.row, p.expect));
     if (p.action === 'te_live') return json_(teLive_());
     if (p.action === 'au_usulan') return json_(auGet_());
+    if (p.action === 'ahi') return json_(ahiGet_());
     ensureIds_(sheet_());
     const rows = readRows_(), moves = readMoves_();
     return json_({ ok: true, source: 'DATABASE ALAT BERAT UIT JBM — ' + SHEET_NAME, rows: rows, moves: moves, updated: syncUpdated_(rows, moves) });
@@ -174,6 +176,7 @@ function doPost(e) {
     if (String(req.action || '').indexOf('eq_') === 0) return json_(eqAction_(req));
     if (String(req.action || '').indexOf('hv_') === 0) return json_(hvAction_(req));
     if (req.action === 'au_set') return json_(auSet_(req));
+    if (req.action === 'ahi_set') return json_(changed_(ahiSet_(req)));
 
     const sh = sheet_();
     // req.data berisi isian form hanya untuk add/update; pada photo_* dan ba_upload isinya file (teks base64)
@@ -247,7 +250,7 @@ function fileUpdated_() {
 function onEdit(e) {
   try {
     const name = e && e.range && e.range.getSheet().getName();
-    if (name === SHEET_NAME || name === MOVE_SHEET) markUpdated_();
+    if (name === SHEET_NAME || name === MOVE_SHEET || name === AHI_SHEET) markUpdated_();
     if (name === AB_SHEET) PropertiesService.getScriptProperties().setProperty('AB_UPDATED', new Date().toISOString());
     if (name === AU_SHEET) PropertiesService.getScriptProperties().setProperty('AU_UPDATED', new Date().toISOString());
     if (name === HV_SHEET) PropertiesService.getScriptProperties().setProperty('HV_UPDATED', new Date().toISOString());
@@ -1449,4 +1452,54 @@ function auSet_(req) {
   PropertiesService.getScriptProperties().setProperty('AU_UPDATED', updated);
   const out = auGet_(); out.updated = updated;
   return out;
+}
+
+/* =========================================================
+   INSPEKSI ASET / MTU (AHI) TRAFO MOBILE — unggahan export "Monitoring AHI"
+   Sheet "TRAFO MOBILE AHI (NEW)" dibuat otomatis; setiap unggahan menggantikan seluruh isinya.
+   GET  ?action=ahi          -> { ok, kind:'ahi', per, source, aset:[{komponen, tid, jenis, ...}] }
+   POST action 'ahi_set' + per, source, aset:[...]   (hanya bay TRF MOBILE; sudah disaring di dashboard)
+   ========================================================= */
+const AHI_SHEET = 'TRAFO MOBILE AHI (NEW)';
+const AHI_COLS = [['komponen', 'KATEGORI'], ['tid', 'TECHIDENTNO'], ['jenis', 'JENIS ASET'], ['merk', 'MERK'], ['sn', 'SERIAL NUMBER'], ['fasa', 'FASA'], ['status', 'STATUS'], ['fungsi', 'FUNGSI'],
+  ['tipe', 'TIPE'], ['kv', 'TEGANGAN'], ['buat', 'TAHUN BUAT'], ['ops', 'TAHUN OPERASI'], ['upt', 'UPT'], ['ultg', 'ULTG'], ['gi', 'GARDU INDUK'], ['bay', 'BAY'], ['tempat', 'PENEMPATAN'],
+  ['ahi', 'AHI'], ['pemicu', 'PARAMETER PEMICU'], ['mutu', 'KUALITAS DATA'], ['per', 'TANGGAL EXPORT'], ['source', 'NAMA FILE']];
+const AHI_KAT = ['MOBILE POWER TRANSFORMER', 'MOBILE SWITCHGEAR', 'MOBILE CUBICLE'];
+
+function ahiGet_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(AHI_SHEET);
+  const out = { ok: true, kind: 'ahi', per: '', source: '', aset: [] };
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, AHI_COLS.length).getDisplayValues().forEach(r => {
+    const a = {};
+    AHI_COLS.forEach((c, j) => { a[c[0]] = String(r[j]).trim().replace(/^'(?=[=+\-@])/, ''); });
+    if (AHI_KAT.indexOf(a.komponen) < 0 || !a.jenis) return;
+    out.per = out.per || a.per; out.source = out.source || a.source;
+    delete a.per; delete a.source;
+    out.aset.push(a);
+  });
+  return out;
+}
+function ahiSet_(req) {
+  const aset = Array.isArray(req.aset) ? req.aset : [];
+  if (!aset.length) return { ok: false, error: 'Tidak ada data AHI yang dikirim.' };
+  if (aset.length > 5000) return { ok: false, error: 'Jumlah aset terlalu banyak. Pastikan hanya bay TRF MOBILE yang dikirim.' };
+  const per = /^\d{4}-\d{2}-\d{2}$/.test(String(req.per || '')) ? req.per : '', source = auTxt_(req.source, 200);
+  const vals = aset.map(a => {
+    if (!a || AHI_KAT.indexOf(a.komponen) < 0 || !/^TRF MOBILE/i.test(String(a.bay || ''))) throw new Error('Data AHI tidak valid.');
+    return AHI_COLS.map(c => c[0] === 'per' ? per : c[0] === 'source' ? source : auTxt_(a[c[0]], 300));
+  });
+  const ss = SpreadsheetApp.getActive(), n = AHI_COLS.length;
+  let sh = ss.getSheetByName(AHI_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(AHI_SHEET);
+    sh.setFrozenRows(1);
+  }
+  sh.getRange(1, 1, 1, n).setValues([AHI_COLS.map(c => c[1])]).setFontWeight('bold').setBackground('#0b2545').setFontColor('#ffffff');
+  if (sh.getMaxRows() < vals.length + 1) sh.insertRowsAfter(sh.getMaxRows(), vals.length + 1 - sh.getMaxRows());
+  const old = sh.getLastRow() - 1;
+  sh.getRange(2, 1, vals.length, n).setNumberFormat('@').setValues(vals); // format teks dulu agar Techidentno 20 digit tidak dibulatkan
+  if (old > vals.length) sh.getRange(vals.length + 2, 1, old - vals.length, n).clearContent();
+  SpreadsheetApp.flush();
+  return ahiGet_();
 }

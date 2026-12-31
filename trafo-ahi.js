@@ -5,7 +5,8 @@
    Dihubungkan ke database Trafo Mobile lewat kategori komponen + nama gardu induk. Dipanggil dari app.js.
    ========================================================= */
 const TAHI = (() => {
-  const DOC = window.TRAFO_AHI || { aset: [] }, A = DOC.aset;
+  let DOC = window.TRAFO_AHI || { aset: [] }, A = DOC.aset, LIVE = false; // diganti data Google Sheets bila sudah pernah diunggah (trafo-ahi-unggah.js)
+  const set = (d, live) => { DOC = { per: d.per, source: d.source, aset: d.aset }; A = DOC.aset; LIVE = !!live; if (S.gi && !A.some(a => a.gi === S.gi)) S.gi = ""; S.page = 1; };
   const KAT = ["MOBILE POWER TRANSFORMER", "MOBILE SWITCHGEAR", "MOBILE CUBICLE"], PER = 10;
   const NAMA = { "Circuit Breaker": "PMT", "Disconnecting Switch": "PMS", "Current Transformer": "CT", "Potential Transformer": "PT/CVT", "Lightning Arrester": "LA", "Neutral Grounding Resistance": "NGR" };
   const jenis = j => NAMA[j] ? `${j} (${NAMA[j]})` : j;
@@ -34,7 +35,7 @@ const TAHI = (() => {
 
   function render() {
     const el = $("#tdbAhi"); if (!el || !A.length) return;
-    $("#tdbAhiSub").textContent = `Komponen pada bay TRF MOBILE 150/20KV · ${A.length} aset · data export ${fmtTanggal(DOC.per)}`;
+    $("#tdbAhiSub").textContent = `Komponen pada bay TRF MOBILE 150/20KV · ${A.length} aset · data export ${DOC.per ? fmtTanggal(DOC.per) : "tanpa tanggal"}${LIVE ? " · tersimpan di Google Sheets" : ""}`;
     if (!el.firstChild) {
       el.innerHTML = `<div class="grid g3" id="tahiKat"></div>
         <div class="card tahi-list"><div class="tdb-toolbar"><div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="tahiQ" type="search" placeholder="Cari jenis aset (PMT, CT…), merk, serial number…" aria-label="Cari aset"></div><span id="tahiSel" class="tahi-sel"></span></div>
@@ -87,5 +88,5 @@ const TAHI = (() => {
       ${L.some(a => kembar(a).length) ? `<p class="muted sm">Ada aset dengan serial number sama yang tercatat lebih dari sekali di Monitoring AHI, jadi nilainya bisa berbeda.</p>` : ""}
       <p class="muted sm">Sumber: export Monitoring AHI ${esc(fmtTanggal(DOC.per))}, ${esc(L[0].gi)}. AHI 1 = Very Good sampai 5 = Critical.</p></section>`;
   }
-  return { render, chip, detail };
+  return { render, chip, detail, set, data: () => DOC };
 })();

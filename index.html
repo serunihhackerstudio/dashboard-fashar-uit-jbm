@@ -137,10 +137,12 @@
     </div>
     <aside class="tdb-locpanel" id="tdbLocPanel" aria-live="polite"></aside>
    </div>
+   <div class="section-head"><div><h2>Inspeksi Aset / MTU (AHI)</h2><p id="tdbAhiSub"></p></div></div>
+   <div id="tdbAhi"></div>
    <div class="section-head"><h2>Anomali &amp; Tindak Lanjut</h2><p>Temuan anomali yang tercatat pada database</p></div>
    <div class="grid g2" id="tdbAnomali"></div>
    <div class="section-head"><div><h2>Daftar Komponen</h2><p id="tdbSource"></p></div>
-    <div class="tdb-actions"><button class="btn primary" type="button" onclick="tdbOpenForm()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Tambah komponen</button></div></div>
+    <div class="tdb-actions"><input type="file" id="ahiUpFile" accept=".xlsx,.xls" hidden><button class="btn upload" type="button" id="ahiUpBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg><span id="ahiUpTxt">Unggah data AHI</span></button><button class="btn primary" type="button" onclick="tdbOpenForm()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Tambah komponen</button></div></div>
    <div class="card">
     <div class="tdb-toolbar">
      <div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="tdbSearch" type="search" placeholder="Cari komponen, serial number, merk, lokasi…" aria-label="Cari komponen"></div>
@@ -153,9 +155,6 @@
     </table><div class="empty" id="tdbEmpty" hidden>Tidak ada komponen yang cocok dengan filter.</div></div>
     <div class="card-foot tdb-foot"><span class="muted" id="tdbCount"></span><nav class="pager" id="tdbPager" aria-label="Halaman daftar komponen"></nav><button class="btn ghost" type="button" id="tdbAll" onclick="tdbToggleAll()" aria-pressed="false" hidden>Tampilkan semua</button><button class="btn ghost" type="button" onclick="tdbReset()">Reset filter</button></div>
    </div>
-   <div class="section-head"><div><h2>Inspeksi Aset / MTU (AHI)</h2><p id="tdbAhiSub"></p></div>
-    <div class="tdb-actions"><input type="file" id="ahiUpFile" accept=".xlsx,.xls" hidden><button class="btn primary" type="button" id="ahiUpBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 21h14"/></svg><span id="ahiUpTxt">Unggah data AHI</span></button></div></div>
-   <div id="tdbAhi"></div>
   </section>
 
   <!-- DC MOBILE (isi dibuat oleh alat-export.js) -->

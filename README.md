@@ -57,7 +57,8 @@ Jika `Code.gs` diubah, gunakan **Deploy → Manage deployments → Edit → Vers
 ### Inspeksi Aset / MTU (AHI) di Trafo Mobile
 - Sumber: export **Monitoring AHI** semua jenis aset (`.xlsx.xls`). Hanya bay `TRF MOBILE 150/20KV` (termasuk `(INC)`) yang diambil.
 - Kategori: *Power Transformer* & *Mobile Power Transformer* → MOBILE POWER TRANSFORMER, *Cubicle* → MOBILE CUBICLE, jenis lain → MOBILE SWITCHGEAR. Dihubungkan ke database lewat kategori + nama gardu induk.
-- Memperbarui: `python3 tools/xlsx_ahi_to_js.py "<file>"` lalu commit `data/trafo-mobile-ahi.js`. Tampilan: `trafo-ahi.js`.
+- **Memperbarui dari dashboard:** tombol **Unggah data AHI** → export dibaca di browser (`trafo-ahi-unggah.js`), perubahan ditampilkan, lalu disimpan ke sheet **`TRAFO MOBILE AHI (NEW)`** (dibuat otomatis) lewat Apps Script `POST ahi_set` (kode akses edit). Semua pengguna membacanya lewat `GET ?action=ahi`.
+- **Data bawaan** (dipakai bila belum pernah ada unggahan atau Apps Script tidak terhubung): `python3 tools/xlsx_ahi_to_js.py "<file>"` lalu commit `data/trafo-mobile-ahi.js`. Aturan pembacaan di kedua tempat harus sama. Tampilan: `trafo-ahi.js`.
 
 ### Tanggal "Diperbarui" Trafo Mobile
 - Mengikuti **waktu perubahan data terakhir**: edit/tambah komponen, foto, riwayat lokasi, atau dokumen BA lewat dashboard; edit langsung di sheet `2. TRAFO MOBILE` / `RIWAYAT LOKASI` (simple trigger `onEdit`); atau isi data yang berubah saat dimuat ulang (sinkronisasi, dicek dengan hash). Disimpan di Script Property `TRAFO_UPDATED` dan dikirim sebagai `updated` oleh Apps Script.

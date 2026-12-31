@@ -78,15 +78,33 @@ const TAHI = (() => {
   }
 
   /* ---------- Badge di tabel komponen & bagian di pop-up Detail ---------- */
-  const chip = r => { const L = of(r); return L.length ? `<div class="tahi-chip">${badge(max(L), "AHI ")}<span class="muted sm">${L.length} aset</span></div>` : ""; };
-  function detail(r) {
+  const chip = (r, buka) => { const L = of(r); if (!L.length) return "";
+    const isi = `${badge(max(L), "AHI ")}<span class="muted sm">${L.length} aset</span>`;
+    return buka ? `<button type="button" class="tahi-chip tahi-tog" aria-expanded="false" aria-label="Data AHI ${esc(tdbName(r.komponen))} di ${esc(r.gi)}, ${L.length} aset">${isi}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>` : `<div class="tahi-chip">${isi}</div>`; };
+
+  /* Baris lipat di tabel Daftar Komponen: klik baris membuka data AHI di bawahnya. Pilihan tetap terbuka saat data dimuat ulang. */
+  const BUKA = new Set(), kunci = r => [r.komponen, r.sn, r.gi].join("|");
+  function lipat() {
+    document.querySelectorAll("#tdbRows > .tahi-exp").forEach(x => x.remove());
+    document.querySelectorAll("#tdbRows > tr[data-key]").forEach(tr => {
+      const b = tr.querySelector(".tahi-tog"), r = TDB.rows[+tr.dataset.i]; if (!b || !r) return;
+      const on = BUKA.has(kunci(r)); tr.classList.add("tahi-bisa"); tr.classList.toggle("tahi-on", on); b.setAttribute("aria-expanded", on);
+      if (on && !tr.hidden) tr.insertAdjacentHTML("afterend", `<tr class="tahi-exp"><td colspan="${tr.cells.length}"><div class="tahi-in">${detail(r, true)}</div></td></tr>`);
+    });
+  }
+  document.addEventListener("click", e => { // dipasang di document karena file ini dimuat sebelum app.js
+    const tr = e.target.closest("#tdbRows > tr[data-key]"), tog = e.target.closest(".tahi-tog");
+    if (!tr || !tr.classList.contains("tahi-bisa") || (!tog && (e.target.closest("button, a") || String(getSelection())))) return;
+    const k = kunci(TDB.rows[+tr.dataset.i]); BUKA.has(k) ? BUKA.delete(k) : BUKA.add(k); lipat();
+  });
+  function detail(r, diTabel) {
     const L = urut(of(r)); if (!L.length) return "";
-    return `<section class="dsec" id="tahiSec"><h4>${icon("pulse", "ic xs")}Inspeksi aset / MTU (AHI) <small>${L.length} aset</small></h4>${bar(L)}${leg(L)}
+    return `<section class="dsec"${diTabel ? "" : ' id="tahiSec"'}><h4>${icon("pulse", "ic xs")}Inspeksi aset / MTU (AHI) <small>${L.length} aset</small></h4>${bar(L)}${leg(L)}
       <div class="table-wrap flat"><table class="table tahi-dt"><thead><tr><th>Jenis aset</th><th>Merk / tipe</th><th>Serial number</th><th>Tahun</th><th>Status</th><th>AHI</th><th class="num">Kualitas data</th></tr></thead><tbody>
       ${L.map(a => `<tr><td><b>${esc(jenis(a.jenis))}</b><div class="muted sm">${[a.fasa && `Fasa ${esc(a.fasa)}`, esc(a.fungsi), esc(a.tempat)].filter(Boolean).join(" · ")}</div></td><td>${esc(a.merk || "—")}<div class="muted sm">${esc(a.tipe)}</div></td>
         <td><code>${esc(a.sn || "—")}</code><div class="muted sm">TID ${esc(a.tid)}</div></td><td class="sm">${esc(a.buat || "—")}</td><td class="sm">${esc(a.status || "—")}</td><td>${badge(lvl(a))}${a.pemicu ? `<div class="tahi-warn">${esc(a.pemicu)}</div>` : ""}</td><td class="num">${esc(a.mutu || "—")}</td></tr>`).join("")}</tbody></table></div>
       ${L.some(a => kembar(a).length) ? `<p class="muted sm">Ada aset dengan serial number sama yang tercatat lebih dari sekali di Monitoring AHI, jadi nilainya bisa berbeda.</p>` : ""}
       <p class="muted sm">Sumber: export Monitoring AHI ${esc(fmtTanggal(DOC.per))}, ${esc(L[0].gi)}. AHI 1 = Very Good sampai 5 = Critical.</p></section>`;
   }
-  return { render, chip, detail, set, data: () => DOC };
+  return { render, chip, lipat, detail, set, data: () => DOC };
 })();

@@ -15,7 +15,7 @@
     { key: "inspeksi", label: "Inspeksi Transmisi", tone: "blue", desc: "Hasil climb up inspection tower dari Jarvis" },
     { key: "ers", label: "Peralatan ERS", tone: "orange", desc: "Kesiapan peralatan emergency restoration" },
     { key: "alat", label: "Alat Berat & Alat Bantu", tone: "green", desc: "Inventaris & kesiapan alat kerja" },
-    { key: "alatuji", label: "Alat Uji", tone: "red", desc: "Monitoring anomali & kerusakan alat uji" },
+    { key: "alatuji", label: "Alat Uji", tone: "red", desc: "Monitoring inspeksi, anomali & kerusakan alat uji" },
     { key: "rkau", label: "RKAU", tone: "violet", desc: "Monitoring program kerja & anggaran" }
   ];
 
@@ -30,6 +30,7 @@
     const hv = window.HV_SUMMARY ? window.HV_SUMMARY() : null;
     const ao = window.AO_SUMMARY ? window.AO_SUMMARY() : null;
     const an = window.ANOMALI_SUMMARY ? window.ANOMALI_SUMMARY() : null;
+    const ia = window.INSPEKSI_SUMMARY ? window.INSPEKSI_SUMMARY() : null;
     const ab = ((window.ALAT_BERAT || window.ALAT_BERAT_DUMMY) || {}).alat || [];
     const tw = (D.towerKpi || []).map(x => x[1]);
     const tw2 = window.TOWER_SUMMARY ? window.TOWER_SUMMARY() : null;
@@ -53,6 +54,8 @@
         s: [["Unit", fm.length], ["Kalibrasi aktif", kal(fm, /AKTIF|BERLAKU/i)], ["Kedaluwarsa", kal(fm, /EXPIRED/i)]] },
       { id: "hv", g: "alat", ic: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>', t: "HV Test", d: "Alat uji tegangan tinggi: kondisi, lokasi, keterangan & instruksi kerja, terhubung ke sheet 7. ALAT HV TEST (NEW).",
         live: hv && hv.live, s: hv ? [["Alat", hv.total], ["Normal", hv.normal], ["Anomali / rusak", hv.anomali + hv.rusak]] : [] }
+      ,{ id: "inspeksi", g: "alatuji", ic: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', t: "Inspeksi Alat", d: "Monitoring pemeriksaan rutin alat: rekap % per ULTG per bulan, tren, cakupan per UPT & kategori, hasil kebersihan/kelengkapan/fungsi, dan alat dengan temuan.",
+        s: ia ? [["Alat", ia.alat], ["Pernah diperiksa", ia.pct + "%"], ["Temuan", ia.temuan]] : [] }
       ,{ id: "anomali", g: "alatuji", ic: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>', t: "Anomali Alat Uji", d: "Monitoring laporan anomali & kerusakan alat uji dari SIMANJI: status verifikasi, evaluasi FASHAR, sebaran per UPT, dan alat dengan anomali berulang.",
         s: an ? [["Laporan", an.n], ["Prioritas P1", an.p1], ["Menunggu verifikasi", an.menunggu]] : [] }
       ,{ id: "ao", g: "rkau", ic: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', t: "AO", d: "Monitoring program kerja AO: nilai RAB vs kontrak, serapan anggaran, dan progres tahapan. Nilai rupiah dibuka dengan token.",

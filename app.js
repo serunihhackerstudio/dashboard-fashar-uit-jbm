@@ -398,8 +398,8 @@ function tdbDrawRoutes(key) {
     const seq = [{ gi: ms[0].dariGi, t: "" }, ...ms.map(m => ({ gi: m.keGi, t: m.tanggal }))].filter(x => C(x.gi));
     const sig = seq.map(x => nrm(x.gi) + x.t).join(">"); if (seq.length < 2 || seen.has(sig)) return; seen.add(sig);
     const line = seq.map(x => C(x.gi)); all.push(...line);
-    L.polyline(line, { color: "#0E8A5F", weight: 3, opacity: .85, dashArray: "6 8" }).addTo(TDB_MAP.route);
-    seq.slice(0, -1).forEach((x, i) => L.circleMarker(C(x.gi), { radius: 6, color: "#0E8A5F", weight: 2, fillColor: "#fff", fillOpacity: 1 })
+    L.polyline(line, { color: "#1667D9", weight: 3, opacity: .85, dashArray: "6 8" }).addTo(TDB_MAP.route);
+    seq.slice(0, -1).forEach((x, i) => L.circleMarker(C(x.gi), { radius: 6, color: "#1667D9", weight: 2, fillColor: "#fff", fillOpacity: 1 })
       .bindTooltip(`${esc(x.gi)}${i ? " · s.d. " : " · sebelum "}${esc(fmtD(seq[i + 1].t))}`, { direction: "top" }).addTo(TDB_MAP.route));
   });
   return all;

@@ -1209,7 +1209,8 @@ const PAGES = {
   inspeksi: ["Alat Uji", "Inspeksi Alat", "Monitoring pemeriksaan rutin alat uji, alat ukur & alat kerja per ULTG"],
   anomali: ["Alat Uji", "Anomali Alat Uji", "Monitoring laporan anomali & kerusakan alat uji dari SIMANJI"],
   ao: ["RKAU", "AO", "Monitoring program kerja AO — anggaran (RAB & kontrak) dan progres tahapan"],
-  panduan: ["Bantuan", "Panduan", "Cara memakai dashboard, langkah mengedit data, dan sumber data setiap menu"]
+  panduan: ["Bantuan", "Panduan", "Cara memakai dashboard, langkah mengedit data, dan sumber data setiap menu"],
+  setting: ["Bantuan", "Pengaturan", "Salin Code.gs terbaru dan cek versi Apps Script yang aktif"]
 };
 /* Tanggal "Diperbarui" di topbar: halaman boleh mendaftarkan tanggalnya sendiri lewat window.PAGE_UPDATED[id]() */
 const UPDATED_DEFAULT = "3 Okt 2026";

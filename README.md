@@ -108,6 +108,7 @@ python3 tools/xlsx_to_trafo_db.py "DATABASE_ALAT_BERAT_UIT_JBM.xlsx"
 
 ### Anomali Alat Uji (Alat Berat & Alat Bantu)
 - Sumber: export SIMANJI **DATA ANOMALI ALAT UJI** (.xlsx). Memperbarui data: `python3 tools/xlsx_anomali_to_js.py "DATA_ANOMALI_ALAT_UJI_<dd-mm-yyyy>.xlsx"` lalu commit `data/anomali-alat-uji.js`. Tanggal di nama file menjadi tanggal **Diperbarui**; baris "Ringkasan" di akhir tabel tidak dihitung; nilai kondisi berformat persen (mis. 0.5) ditampilkan "50%" seperti di Excel.
+- **Prioritas penanganan** (`anomali-prioritas.js`): P1 Kritis (tidak dapat dipakai / bahaya), P2 Tinggi (hasil tidak valid, tidak lolos kalibrasi, error), P3 Sedang (baterai, layar, kabel/probe, software), P4 Rendah (minor/administratif), dari kata kunci kolom Anomali/Kerusakan (+ Kesimpulan; Kronologi untuk tanda bahaya). Penyesuaian: kondisi sesudah Normal turun 1 tingkat, sesudah 50% P1→P2, prioritas FASHAR "Tinggi" minimal P2, issue close ditandai selesai. Aturan & kategori dapat disesuaikan di file tersebut. Tabel diurutkan menurut prioritas dan punya tombol **Tampilkan semua data**.
 
 ### AO (section RKAU)
 - Menu AO terbuka untuk semua, tetapi **semua nilai rupiah dan nomor kontrak diburamkan (blur)**. Klik nilai yang buram atau tombol **Tampilkan nilai** lalu masukkan **token akses**; token disimpan di browser komputer itu (localStorage `fashar-ao-token`) sehingga cukup dimasukkan sekali. Tombol **Sembunyikan nilai** menghapus token dan memburamkan lagi. Di komputer lain token harus dimasukkan lagi.

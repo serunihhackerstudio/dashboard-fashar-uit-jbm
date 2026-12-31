@@ -23,12 +23,14 @@
   const cap = s => String(s || "").toLowerCase().replace(/(^|[\s/(-])([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Gi|Gis|Gitet|Upt|Ultg|Pdkb|Sf6|Rdc|Avo|Gps|Ct|Pt|Kv|Dc|Ac|Hv|Lv|Mva|Tdr)\b/g, m => m.toUpperCase());
   const jenisOf = n => cap(String(n || "Tanpa nama").split(" - ")[0].trim()) || "Tanpa nama";
 
-  const ROWS = DOC.rows.map((r, i) => ({ ...r, i, upt: r.upt || "Tanpa UPT", jenis: jenisOf(r.nama), pakai: cap((String(r.nama).split(" - ")[1] || "").trim()),
+  const PRIO = window.anomaliPrioritas || (() => ({ lvl: 3, k: "P3", l: "Sedang", c: "#D97706", kat: "—", alasan: "", notes: [] }));
+  const LV = window.ANOMALI_PRIO_LEVELS || {};
+  const ROWS = DOC.rows.map((r, i) => ({ ...r, i, p: PRIO(r), upt: r.upt || "Tanpa UPT", jenis: jenisOf(r.nama), pakai: cap((String(r.nama).split(" - ")[1] || "").trim()),
     status: r.status || "Tanpa status", issue: (r.issue || "OPEN").toUpperCase(), thn: String(r.tgl || "").slice(0, 4), bln: String(r.tgl || "").slice(0, 7) }));
   const byId = new Map(); ROWS.forEach(r => { if (r.id) { if (!byId.has(r.id)) byId.set(r.id, []); byId.get(r.id).push(r); } });
   const ULANG = [...byId.entries()].filter(([, v]) => v.length > 1).map(([id, v]) => ({ id, n: v.length, r: v.slice().sort((a, b) => b.tgl.localeCompare(a.tgl)) })).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));
 
-  const S = { st: "", issue: "", prio: "", upt: "", ultg: "", jenis: "", thn: "", alat: "", q: "", sort: { k: "tgl", dir: -1 }, page: 1 };
+  const S = { st: "", issue: "", prio: "", pl: 0, upt: "", ultg: "", jenis: "", thn: "", alat: "", q: "", sort: { k: "pl", dir: 1 }, page: 1, all: false };
   const PER = 20;
 
   sec.innerHTML = `
@@ -40,6 +42,12 @@
    <div class="card an-flow-card">
     <div class="card-head"><div><h3>Alur penanganan anomali</h3><p>Posisi laporan pada tahap verifikasi & evaluasi · klik tahap untuk memfilter</p></div></div>
     <div class="card-body" id="anFlow"></div>
+   </div>
+
+   <div class="card an-prio-card">
+    <div class="card-head"><div><h3>Prioritas penanganan</h3><p>Ditentukan otomatis dari isi kolom anomali / kerusakan · issue open saja · klik untuk memfilter tabel</p></div>
+     <button type="button" class="btn ghost sm" id="anPrioInfo" aria-expanded="false">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/>')}Kriteria prioritas</button></div>
+    <div class="card-body"><div id="anPrio"></div><div class="an-crit" id="anCrit" hidden></div></div>
    </div>
 
    <div class="an-grid">
@@ -82,7 +90,7 @@
     const q = S.q.trim().toLowerCase();
     return ROWS.filter(r => (skip === "st" || !S.st || r.status === S.st) && (!S.issue || r.issue === S.issue) && (!S.prio || r.prioritas === S.prio)
       && (skip === "upt" || !S.upt || r.upt === S.upt) && (!S.ultg || r.ultg === S.ultg) && (skip === "jenis" || !S.jenis || r.jenis === S.jenis)
-      && (!S.thn || r.thn === S.thn) && (!S.alat || r.id === S.alat)
+      && (!S.thn || r.thn === S.thn) && (!S.alat || r.id === S.alat) && (skip === "pl" || !S.pl || r.p.lvl === S.pl)
       && (!q || [r.id, r.nama, r.merk, r.tipe, r.sn, r.upt, r.ultg, r.gi, r.anomali, r.kronologi, r.mitigasi, r.kesimpulan, r.kode, r.catatan].join(" ").toLowerCase().includes(q)));
   }
 
@@ -106,6 +114,31 @@
         <i class="an-step-bar"><i style="width:${n ? s.n / n * 100 : 0}%"></i></i><em>${n ? Math.round(s.n / n * 100) : 0}%</em></button>`).join("")}</div>`;
   }
   const isOn = f => Object.entries(f).every(([k, v]) => S[k] === v) && Object.values(f).some(Boolean);
+
+  /* ---------- Prioritas ---------- */
+  const prioBadge = r => `<span class="an-prio" style="--c:${r.p.c}" title="${esc(r.p.d || "")}"><b>${r.p.k}</b>${esc(r.p.l)}</span>`;
+  function renderPrio() {
+    const base = filtered("pl").filter(r => !r.p.selesai), done = filtered("pl").filter(r => r.p.selesai).length;
+    $("#anPrio").innerHTML = `<div class="an-prio-grid">${[1, 2, 3, 4].map(l => {
+      const L = LV[l] || {}, xs = base.filter(r => r.p.lvl === l), kat = new Map(); xs.forEach(r => kat.set(r.p.kat, (kat.get(r.p.kat) || 0) + 1));
+      return `<button type="button" class="an-pcol${S.pl === l ? " on" : ""}" data-pl="${l}" style="--c:${L.c}" aria-pressed="${S.pl === l}">
+        <span class="an-pcol-h"><b>${L.k}</b>${esc(L.l)}</span><span class="an-pcol-n">${xs.length}<small>laporan</small></span>
+        <span class="an-pcol-d">${esc(L.d || "")}</span>
+        <span class="an-pcol-k">${[...kat.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `<i>${esc(k)} <em>${v}</em></i>`).join("") || `<i class="muted">—</i>`}</span>
+        <span class="an-pcol-a">${svg('<path d="M5 12h14M13 6l6 6-6 6"/>')}${esc(L.act || "")}</span></button>`; }).join("")}</div>
+      ${done ? `<p class="muted sm an-note">${done} laporan dengan issue close tidak dihitung dalam antrean prioritas.</p>` : ""}`;
+    if (!$("#anCrit").dataset.done) {
+      const R = window.ANOMALI_PRIO_RULES || [], g = l => [...new Set(R.filter(x => x.lvl === l).map(x => x.kat))];
+      $("#anCrit").innerHTML = `<h4>Cara menentukan prioritas</h4>
+        <ol><li>Teks <b>Anomali / Kerusakan</b> (ditambah Kesimpulan, dan Kronologi untuk tanda bahaya) dicocokkan dengan kata kunci di bawah, berurutan dari atas. Aturan pertama yang cocok menentukan tingkat.</li>
+        <li>Bila kondisi <b>sesudah</b> masih <b>Normal</b>, prioritas diturunkan 1 tingkat. Bila sesudah <b>50%</b> (masih berfungsi sebagian), P1 diturunkan menjadi P2. Tanda bahaya keselamatan tidak diturunkan.</li>
+        <li>Bila <b>Evaluasi FASHAR</b> sudah menetapkan prioritas <b>Tinggi</b>, tingkat minimal P2.</li>
+        <li>Laporan dengan <b>issue close</b> ditandai selesai dan tidak masuk antrean.</li></ol>
+        <div class="an-crit-grid">${[1, 2, 3, 4].map(l => `<div style="--c:${(LV[l] || {}).c}"><b>${(LV[l] || {}).k} · ${esc((LV[l] || {}).l || "")}</b><p>${esc((LV[l] || {}).d || "")}</p><ul>${g(l).map(k => `<li>${esc(k)}</li>`).join("")}</ul></div>`).join("")}</div>
+        <p class="muted sm">Prioritas ini adalah bantuan penyaringan otomatis; keputusan akhir tetap pada verifikasi & evaluasi FASHAR.</p>`;
+      $("#anCrit").dataset.done = 1;
+    }
+  }
 
   /* ---------- Grafik ---------- */
   function renderCharts() {
@@ -150,21 +183,24 @@
     const b = filtered("st");
     $("#anSt").innerHTML = [["", "Semua status", b.length], ...ST.map(s => [s.k, s.k, b.filter(r => r.status === s.k).length])].map(([v, l, c]) =>
       `<button type="button" class="ab-chip${S.st === v ? " on" : ""}" data-st="${esc(v)}" aria-pressed="${S.st === v}"><span>${esc(l)}</span><em>${c}</em></button>`).join("")
-      + (S.issue || S.prio || S.jenis || S.alat ? `<button type="button" class="ab-chip an-clear" data-clear="1"><span>${[S.issue && "Issue " + (S.issue === "CLOSE" ? "close" : "open"), S.prio && "Prioritas " + S.prio, S.jenis, S.alat && "Alat " + S.alat].filter(Boolean).map(esc).join(" · ")}</span><em>✕</em></button>` : "");
+      + (S.issue || S.prio || S.pl || S.jenis || S.alat ? `<button type="button" class="ab-chip an-clear" data-clear="1"><span>${[S.issue && "Issue " + (S.issue === "CLOSE" ? "close" : "open"), S.prio && "Prioritas " + S.prio, S.pl && `${(LV[S.pl] || {}).k} ${(LV[S.pl] || {}).l}`, S.jenis, S.alat && "Alat " + S.alat].filter(Boolean).map(esc).join(" · ")}</span><em>✕</em></button>` : "");
     const upts = [...new Set(ROWS.map(r => r.upt))].sort(), ultgs = [...new Set(ROWS.filter(r => !S.upt || r.upt === S.upt).map(r => r.ultg).filter(Boolean))].sort(), thns = [...new Set(ROWS.map(r => r.thn).filter(Boolean))].sort().reverse();
     if (S.ultg && !ultgs.includes(S.ultg)) S.ultg = "";
     $("#anUptSel").innerHTML = opt("", "Semua UPT", S.upt) + upts.map(u => opt(u, u, S.upt)).join("");
     $("#anUltgSel").innerHTML = opt("", "Semua ULTG", S.ultg) + ultgs.map(u => opt(u, u, S.ultg)).join("");
     $("#anThnSel").innerHTML = opt("", "Semua tahun", S.thn) + thns.map(u => opt(u, u, S.thn)).join("");
   }
-  const COLS = [["tgl", "Tgl. anomali"], ["jenis", "Alat uji"], ["upt", "Lokasi"], ["anomali", "Anomali / kerusakan"], ["sesudah", "Kondisi"], ["status", "Status / issue"]];
+  const COLS = [["pl", "Prioritas"], ["tgl", "Tgl. anomali"], ["jenis", "Alat uji"], ["upt", "Lokasi"], ["anomali", "Anomali / kerusakan"], ["sesudah", "Kondisi"], ["status", "Status / issue"]];
   function renderTable() {
     const { k, dir } = S.sort;
-    const L = filtered().sort((a, b) => String(a[k] || "").localeCompare(String(b[k] || ""), "id", { numeric: true }) * dir || b.tgl.localeCompare(a.tgl));
-    const pages = Math.max(1, Math.ceil(L.length / PER)); S.page = Math.min(S.page, pages);
-    const P = L.slice((S.page - 1) * PER, S.page * PER);
+    const val = r => k === "pl" ? r.p.lvl * 10 + (r.p.selesai ? 5 : 0) : r[k];
+    const L = filtered().sort((a, b) => (k === "pl" ? (val(a) - val(b)) : String(val(a) || "").localeCompare(String(val(b) || ""), "id", { numeric: true })) * dir || b.tgl.localeCompare(a.tgl));
+    const per = S.all ? Math.max(1, L.length) : PER;
+    const pages = Math.max(1, Math.ceil(L.length / per)); S.page = Math.min(S.page, pages);
+    const P = L.slice((S.page - 1) * per, S.page * per);
     $("#anHead").innerHTML = `<tr>${COLS.map(([key, l]) => `<th class="sortable${k === key ? " on" : ""}" data-sort="${key}">${l}${k === key ? (dir < 0 ? " ▾" : " ▴") : ""}</th>`).join("")}</tr>`;
-    $("#anRows").innerHTML = P.map(r => `<tr data-i="${r.i}" tabindex="0">
+    $("#anRows").innerHTML = P.map(r => `<tr data-i="${r.i}" tabindex="0"${r.p.selesai ? ' class="an-done"' : ""}>
+      <td>${prioBadge(r)}<div class="muted sm an-pkat">${r.p.selesai ? "Selesai (issue close)" : esc(r.p.kat)}</div></td>
       <td class="an-tgl">${esc(tgl(r.tgl))}</td>
       <td><b>${esc(r.jenis)}</b>${r.pakai ? `<span class="muted sm"> · ${esc(r.pakai)}</span>` : ""}<div class="muted sm">${esc(r.id || "—")} · ${esc([r.merk, r.tipe].filter(Boolean).join(" ") || "—")}${byId.get(r.id) && byId.get(r.id).length > 1 ? ` <span class="badge warn">${byId.get(r.id).length}× anomali</span>` : ""}</div></td>
       <td><b class="sm">${esc(r.upt)}</b><div class="muted sm">${esc(r.ultg || "—")}${r.gi ? " · " + esc(r.gi) : ""}</div></td>
@@ -173,10 +209,11 @@
       <td><div class="an-stcell">${stBadge(r.status)}${issueBadge(r.issue)}</div>${r.prioritas ? `<div class="muted sm">Prioritas ${esc(r.prioritas)}</div>` : ""}</td></tr>`).join("");
     $("#anEmpty").hidden = L.length > 0;
     $("#anShown").innerHTML = `Menampilkan <b>${L.length}</b> dari ${ROWS.length} laporan anomali`;
-    $("#anCount").textContent = L.length ? `Baris ${(S.page - 1) * PER + 1}–${(S.page - 1) * PER + P.length} dari ${L.length}` : "";
-    $("#anPager").innerHTML = pages > 1 ? `<button type="button" class="btn ghost sm" data-page="${S.page - 1}" ${S.page <= 1 ? "disabled" : ""}>‹</button><span class="muted sm">Hal. <b>${S.page}</b>/${pages}</span><button type="button" class="btn ghost sm" data-page="${S.page + 1}" ${S.page >= pages ? "disabled" : ""}>›</button>` : "";
+    $("#anCount").textContent = L.length ? (S.all ? `Menampilkan semua ${L.length} baris` : `Baris ${(S.page - 1) * per + 1}–${(S.page - 1) * per + P.length} dari ${L.length}`) : "";
+    const allBtn = L.length > PER ? `<button type="button" class="btn ${S.all ? "ghost" : "primary"} sm" data-all="1">${S.all ? `Tampilkan ${PER} per halaman` : `Tampilkan semua data (${L.length})`}</button>` : "";
+    $("#anPager").innerHTML = allBtn + (pages > 1 ? `<button type="button" class="btn ghost sm" data-page="${S.page - 1}" ${S.page <= 1 ? "disabled" : ""}>‹</button><span class="muted sm">Hal. <b>${S.page}</b>/${pages}</span><button type="button" class="btn ghost sm" data-page="${S.page + 1}" ${S.page >= pages ? "disabled" : ""}>›</button>` : "");
   }
-  function render() { renderKpi(); renderCharts(); renderFilters(); renderTable(); }
+  function render() { renderKpi(); renderPrio(); renderCharts(); renderFilters(); renderTable(); }
   const reset = () => { S.page = 1; render(); };
 
   /* ---------- Detail ---------- */
@@ -189,6 +226,10 @@
     $("#anDlgBody").innerHTML = `
       <section class="dsec"><h4>Identitas peralatan</h4><dl class="dgrid">${dd("ID alat", esc(r.id))}${dd("Nama alat", esc(r.nama))}${dd("Merk", esc(r.merk))}${dd("Type", esc(r.tipe))}${dd("Serial number", esc(r.sn))}${dd("UPT", esc(r.upt))}${dd("ULTG", esc(r.ultg))}${dd("Gardu induk", esc(r.gi))}</dl></section>
       <section class="dsec"><h4>Data anomali <small>${esc(tgl(r.tgl))}</small></h4><dl class="dgrid">${dd("Anomali / kerusakan", esc(r.anomali), "wide")}${dd("Kronologi", esc(r.kronologi), "wide")}${dd("Mitigasi", esc(r.mitigasi), "wide")}${dd("Kesimpulan", esc(r.kesimpulan), "wide")}</dl></section>
+      <section class="dsec an-dprio" style="--c:${r.p.c}"><h4>Prioritas penanganan</h4>
+        <div class="an-dprio-top">${prioBadge(r)}<span><b>${esc(r.p.kat)}</b>${r.p.selesai ? ` · <span class="badge ok">Selesai (issue close)</span>` : ""}<small>${esc(r.p.d || "")}</small></span></div>
+        <ul class="an-dprio-why"><li>${esc(r.p.alasan)}${r.p.base !== r.p.lvl ? ` → awalnya ${esc((LV[r.p.base] || {}).k || "")}` : ""}</li>${r.p.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
+        <p class="an-dprio-act"><b>Saran tindak lanjut:</b> ${esc(r.p.act || "")}</p></section>
       <section class="dsec"><h4>Kondisi alat</h4><div class="an-kond-big">${kondPair(r)}</div></section>
       <section class="dsec"><h4>Status & evaluasi FASHAR</h4><dl class="dgrid">${dd("Status verifikasi", stBadge(r.status))}${dd("Kode evaluasi", esc(r.kode))}${dd("Issue", issueBadge(r.issue))}${dd("Prioritas", esc(r.prioritas))}${dd("Tindak lanjut", esc(r.tindak))}${dd("Catatan", esc(r.catatan), "wide")}</dl></section>
       ${hist.length ? `<section class="dsec"><h4>Riwayat anomali alat ini <small>${hist.length + 1} laporan</small></h4><ul class="an-hist">${hist.map(h => `<li data-open="${h.i}" tabindex="0"><span>${esc(tgl(h.tgl))}</span><b>${esc(h.anomali || "—")}</b>${stBadge(h.status)}</li>`).join("")}</ul></section>` : ""}
@@ -205,12 +246,15 @@
     const up = t.closest("[data-upt]"); if (up) { S.upt = S.upt === up.dataset.upt ? "" : up.dataset.upt; S.ultg = ""; return reset(); }
     const jn = t.closest("[data-jenis]"); if (jn) { S.jenis = S.jenis === jn.dataset.jenis ? "" : jn.dataset.jenis; return reset(); }
     const al = t.closest("[data-alat]"); if (al) { S.alat = S.alat === al.dataset.alat ? "" : al.dataset.alat; reset(); return $("#anShown").scrollIntoView({ behavior: "smooth", block: "start" }); }
-    if (t.closest("[data-clear]")) { S.issue = ""; S.prio = ""; S.jenis = ""; S.alat = ""; return reset(); }
+    if (t.closest("[data-clear]")) { S.issue = ""; S.prio = ""; S.pl = 0; S.jenis = ""; S.alat = ""; return reset(); }
+    const pl = t.closest("[data-pl]"); if (pl) { S.pl = S.pl === +pl.dataset.pl ? 0 : +pl.dataset.pl; reset(); return; }
+    if (t.closest("[data-all]")) { S.all = !S.all; S.page = 1; renderTable(); return $("#anShown").scrollIntoView({ behavior: "smooth", block: "start" }); }
     const so = t.closest("[data-sort]"); if (so) { const k = so.dataset.sort; S.sort = { k, dir: S.sort.k === k ? -S.sort.dir : (k === "tgl" ? -1 : 1) }; return renderTable(); }
     const pg = t.closest("[data-page]"); if (pg && !pg.disabled) { S.page = +pg.dataset.page; renderTable(); return $("#anShown").scrollIntoView({ behavior: "smooth", block: "start" }); }
     const tr = t.closest("#anRows tr[data-i]"); if (tr) openDetail(+tr.dataset.i);
   });
   sec.addEventListener("keydown", e => { if (e.key !== "Enter") return; const x = e.target.closest("tr[data-i], [data-kpi], [data-alat]"); if (x) x.click(); });
+  $("#anPrioInfo").addEventListener("click", e => { const c = $("#anCrit"), b = e.currentTarget; c.hidden = !c.hidden; b.setAttribute("aria-expanded", !c.hidden); });
   $("#anUptSel").addEventListener("change", e => { S.upt = e.target.value; S.ultg = ""; reset(); });
   $("#anUltgSel").addEventListener("change", e => { S.ultg = e.target.value; reset(); });
   $("#anThnSel").addEventListener("change", e => { S.thn = e.target.value; reset(); });
@@ -222,7 +266,7 @@
 
   window.PAGE_UPDATED = window.PAGE_UPDATED || {};
   window.PAGE_UPDATED.anomali = () => ({ date: DOC.per, title: `Tanggal export data ${DOC.sistem || "SIMANJI"} (${DOC.source})` });
-  window.ANOMALI_SUMMARY = () => ({ n: ROWS.length, menunggu: ROWS.filter(r => r.status === "Menunggu Verifikasi").length, open: ROWS.filter(r => r.issue !== "CLOSE").length });
+  window.ANOMALI_SUMMARY = () => ({ p1: ROWS.filter(r => r.p.lvl === 1 && !r.p.selesai).length, n: ROWS.length, menunggu: ROWS.filter(r => r.status === "Menunggu Verifikasi").length, open: ROWS.filter(r => r.issue !== "CLOSE").length });
 
   render();
   if (location.hash === "#anomali" && typeof setUpdated === "function") setUpdated("anomali");

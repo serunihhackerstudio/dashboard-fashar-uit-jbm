@@ -52,8 +52,14 @@ def main(path, out="data/inspeksi-alat.js"):
     for r in R[1:]:
         if not any(x.strip() for x in r): continue
         o = dict(zip(head, r + [""] * (len(head) - len(r))))
-        rekap.append({"upt": o.get("UPT", ""), "ultg": o.get("ULTG", ""), "total": int(o.get("Total Alat") or 0),
-                      "pct": [int(float(o.get(m) or 0)) for m in months]})
+        upt = clean(o.get("UPT")); ultg = clean(o.get("ULTG")) or upt  # tanpa ULTG -> pakai nama UPT
+        tot, pc = int(o.get("Total Alat") or 0), [float(o.get(m) or 0) for m in months]
+        ex = next((x for x in rekap if x["upt"] == upt and x["ultg"] == ultg), None)
+        if ex:  # gabungkan (mis. UPT BALI tanpa ULTG + ULTG "UPT BALI"): % ditimbang jumlah alat
+            t = ex["total"] + tot
+            ex["pct"] = [round((a * ex["total"] + b * tot) / t) if t else 0 for a, b in zip(ex["pct"], pc)]; ex["total"] = t
+        else:
+            rekap.append({"upt": upt, "ultg": ultg, "total": tot, "pct": [round(v) for v in pc]})
     # --- pemeriksaan ---
     P = S.get("Pemeriksaan per Peralatan") or []
     H = [h.strip() for h in P[0]]
@@ -65,12 +71,12 @@ def main(path, out="data/inspeksi-alat.js"):
         if not aid: continue
         if aid not in idx:
             idx[aid] = len(alat)
-            alat.append({"id": aid, "upt": clean(o.get("UPT")), "ultg": clean(o.get("ULTG")), "gi": clean(o.get("GI")), "nama": clean(o.get("Nama Alat")),
+            alat.append({"id": aid, "upt": clean(o.get("UPT")), "ultg": clean(o.get("ULTG")) or clean(o.get("UPT")), "gi": clean(o.get("GI")), "nama": clean(o.get("Nama Alat")),
                          "kat": clean(o.get("Kategori")), "merk": clean(o.get("Merk")), "tipe": clean(o.get("Type"))})
         else:  # lengkapi info alat yang kosong di baris sebelumnya
             a = alat[idx[aid]]
             for k, h in (("upt", "UPT"), ("ultg", "ULTG"), ("gi", "GI"), ("nama", "Nama Alat"), ("kat", "Kategori"), ("merk", "Merk"), ("tipe", "Type")):
-                if not a[k] and clean(o.get(h)): a[k] = clean(o.get(h))
+                if (not a[k] or (k == "ultg" and a[k] == a["upt"])) and clean(o.get(h)): a[k] = clean(o.get(h))
         tgl = clean(o.get("Tanggal Periksa"))
         if str(o.get("Status", "")).lower().startswith("sudah") and re.match(r"\d{4}-\d{2}-\d{2}", tgl):
             periksa.append([idx[aid], tgl[:10], clean(o.get("Kebersihan")), clean(o.get("Kelengkapan")), clean(o.get("Fungsi")), clean(o.get("Keterangan"))])

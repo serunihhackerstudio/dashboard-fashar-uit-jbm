@@ -91,6 +91,7 @@
       && (!q || [a.id, a.baru, a.upt, a.ultg, a.merk, a.tipe, a.sn, a.ket, a.anom].join(" ").toLowerCase().includes(q)));
   }
   const ultgs = () => { const m = new Map(); D.alat.forEach(a => { const k = a.upt + "|" + a.ultg; if (!m.has(k)) m.set(k, { upt: a.upt, ultg: a.ultg, L: [] }); m.get(k).L.push(a); }); return [...m.values()].map(u => ({ ...u, siap: u.L.filter(siap).length })); };
+  let tandaInfo = "";
   function kepala() {
     const c = $("#soSync"); c.className = "chip sync " + (SYNC.err ? "error" : SYNC.live ? "live" : "static");
     c.innerHTML = `<i class="live-dot"></i>${SYNC.err ? "Gagal memuat data terbaru" : SYNC.live ? "Live dari Google Sheets" : "Salinan data sheet"}`;
@@ -98,13 +99,14 @@
     $("#soMode").innerHTML = [["kini", `Hari ini (${fmtTanggal(hariIni())})`], ["sheet", `Sesuai sheet (${fmtTanggal(D.acuan)})`]].map(([v, l]) => `<button type="button" data-mode="${v}" class="${S.mode === v ? "on" : ""}" aria-pressed="${S.mode === v}">${l}</button>`).join("");
     $("#soReload").hidden = !SHEET;
     const n = beda(hariIni(), D.acuan), lewat = D.alat.filter(a => a.life > 0 && beda(a.habis, hariIni()) <= 0);
-    $("#soInfo").innerHTML = n > 0 && lewat.length ? `<div class="callout warn so-info">Lifetime di sheet dicatat per ${fmtTanggal(D.acuan)}, ${fmt(n)} hari lalu. <b>${lewat.length} sensor yang masih tertulis AKTIF di sheet sudah melewati tanggal habisnya.</b>${S.mode === "sheet" ? " Tampilan ini memakai angka sheet apa adanya, bukan kondisi hari ini." : ""}</div>` : "";
+    tandaInfo = `${D.acuan}|${lewat.length}`; // notifikasi yang ditutup muncul lagi bila datanya berubah
+    let tutup = ""; try { tutup = localStorage.getItem("fashar-so2-info") || ""; } catch (e) { }
+    $("#soInfo").innerHTML = n > 0 && lewat.length && tutup !== tandaInfo ? `<div class="callout warn so-info"><span>Lifetime di sheet dicatat per ${fmtTanggal(D.acuan)}, ${fmt(n)} hari lalu. <b>${lewat.length} sensor yang masih tertulis AKTIF di sheet sudah melewati tanggal habisnya.</b>${S.mode === "sheet" ? " Tampilan ini memakai angka sheet apa adanya, bukan kondisi hari ini." : ""}</span><button type="button" id="soInfoX" aria-label="Tutup notifikasi" title="Tutup">${svg(X)}</button></div>` : "";
   }
   function kpi() {
-    const A = D.alat, c = s => A.filter(a => status(a) === s).length, ber = A.length - c("nol"), G = ultgs(), kosong = G.filter(u => !u.siap).length, pc = n => ber ? Math.round(n / ber * 100) : 0;
+    const A = D.alat, c = s => A.filter(a => status(a) === s).length, ber = A.length - c("nol"), pc = n => ber ? Math.round(n / ber * 100) : 0;
     $("#soKpi").innerHTML = [["Total analyzer", A.length, "doc", "primary", `${ber} bersensor SO2${c("nol") ? `, ${c("nol")} tidak` : ""}`, ""], ["Sensor aktif", c("aktif") + c("segera"), "check", "p3", `${pc(c("aktif") + c("segera"))}% dari ${ber} sensor`, "aktif"],
-      ["Segera habis", c("segera"), "rotate", "p2", `Sisa ${SEGERA} hari atau kurang`, "segera"], ["Sensor expired", c("habis"), "alert", "p1", `${pc(c("habis"))}% dari ${ber} sensor`, "habis"],
-      ["ULTG tanpa sensor aktif", kosong, "pulse", "p1", `dari ${G.length} ULTG`, ""], ["Alat rusak / beranomali", A.filter(a => rusak(a) || a.anom).length, "wrench", "violet", "Kondisi & anomali di sheet", "rusak"]]
+      ["Segera habis", c("segera"), "rotate", "p2", `Sisa ${SEGERA} hari atau kurang`, "segera"], ["Sensor expired", c("habis"), "alert", "p1", `${pc(c("habis"))}% dari ${ber} sensor`, "habis"]]
       .map(([l, v, ic, t, sub, f]) => `<div class="card kpi tone-${t}${f ? " an-kpi-click" : ""}${f && S.st === f ? " on" : ""}"${f ? ` data-st="${f}" role="button" tabindex="0" title="Klik untuk memfilter"` : ""}><div class="kpi-icon">${icon(ic)}</div><div><div class="kpi-label">${l}</div><div class="kpi-value">${fmt(v)}</div><div class="kpi-sub">${sub}</div></div></div>`).join("");
   }
   function lifetime() {
@@ -173,6 +175,7 @@
     else if (x = g("[data-merk]")) { S.merk = S.merk === x.dataset.merk ? "" : x.dataset.merk; render(); }
     else if (x = g("[data-ultg]")) { Object.assign(S, { ultg: x.dataset.ultg, q: "", st: "", upt: "", merk: "" }); $("#soQ").value = ""; render(); $("#soFilter").scrollIntoView({ behavior: "smooth", block: "center" }); }
     else if (x = g("[data-sort]")) { const k = x.dataset.sort; S.sort = { k, dir: S.sort.k === k ? -S.sort.dir : 1 }; tabel(); $(`#soHead [data-sort="${k}"]`).focus(); }
+    else if (g("#soInfoX")) { store("fashar-so2-info", tandaInfo); $("#soInfo").innerHTML = ""; }
     else if (g("#soReset")) { Object.assign(S, { st: "", upt: "", ultg: "", merk: "", q: "" }); $("#soQ").value = ""; render(); }
     else if (g("#soReload")) muat(true);
     else if (x = g("[data-alat]")) rinci(+x.dataset.alat);

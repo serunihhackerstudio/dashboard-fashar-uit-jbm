@@ -63,16 +63,18 @@
    <div class="tdb-bar card ab-bar"><div class="tdb-bar-info"><span class="chip sync" id="soSync"></span><span class="muted sm" id="soNote"></span></div>
     <div class="tdb-actions"><div class="seg" id="soMode" role="group" aria-label="Tanggal perhitungan"></div><button class="btn ghost" type="button" id="soReload" hidden>${svg('<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/>')}Muat ulang</button></div></div>
    <div id="soInfo"></div>
-   <div class="ab-kpis an-kpis" id="soKpi"></div>
+   <div class="ab-kpis an-kpis so-kpis" id="soKpi"></div>
    <div class="so-grid">
-    <div class="card"><div class="card-head"><div><h3>Sisa lifetime sensor per alat</h3><p id="soLifeSub"></p></div></div><div class="card-body" id="soLife"></div></div>
+    <div class="card so-isi"><div class="card-head"><div><h3>Sisa lifetime sensor per alat</h3><p id="soLifeSub"></p></div></div><div class="card-body" id="soLife"></div></div>
     <div class="so-side">
-     <div class="card"><div class="card-head"><div><h3>Kesiapan per ULTG</h3><p>Minimal 1 analyzer dengan sensor SO2 aktif di setiap ULTG</p></div></div><div class="card-body" id="soUltg"></div></div>
-     <div class="card"><div class="card-head"><div><h3>Jadwal habis berikutnya</h3><p>Sensor yang masih aktif, untuk rencana pengadaan</p></div></div><div class="card-body" id="soJadwal"></div></div>
+     <div class="card"><div class="card-head"><div><h3>Kesiapan per ULTG</h3><p>Minimal 1 sensor SO2 aktif per ULTG · hari = sisa terlama</p></div></div><div class="card-body" id="soUltg"></div></div>
+     <div class="card so-isi"><div class="card-head"><div><h3>Status sensor per merk</h3><p>Jumlah alat · klik untuk memfilter</p></div></div><div class="card-body" id="soMerk"></div></div>
     </div>
    </div>
-   <div class="an-grid"><div class="card"><div class="card-head"><div><h3>Status sensor per UPT</h3><p>Jumlah alat · klik untuk memfilter</p></div></div><div class="card-body" id="soUpt"></div></div>
-    <div class="card"><div class="card-head"><div><h3>Status sensor per merk</h3><p>Jumlah alat · klik untuk memfilter</p></div></div><div class="card-body" id="soMerk"></div></div></div>
+   <div class="so-grid so-grid-2">
+    <div class="card so-isi"><div class="card-head"><div><h3>Jadwal habis berikutnya</h3><p>Sensor yang masih aktif, untuk rencana pengadaan</p></div></div><div class="card-body" id="soJadwal"></div></div>
+    <div class="card so-isi"><div class="card-head"><div><h3>Status sensor per UPT</h3><p>Jumlah alat · klik untuk memfilter</p></div></div><div class="card-body" id="soUpt"></div></div>
+   </div>
    <div class="ab-filters an-filters" id="soFilter"><div class="ab-chips" id="soSt" role="group" aria-label="Filter status sensor"></div>
     <div class="ab-filter-right"><select id="soUptSel" aria-label="Filter UPT"></select><select id="soUltgSel" aria-label="Filter ULTG"></select><select id="soMerkSel" aria-label="Filter merk"></select>
      <div class="search">${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>').replace("<svg", '<svg class="ic"')}<input id="soQ" type="search" placeholder="Cari ULTG, merk, type, serial number…" aria-label="Cari alat"></div></div></div>
@@ -100,27 +102,26 @@
   }
   function kpi() {
     const A = D.alat, c = s => A.filter(a => status(a) === s).length, ber = A.length - c("nol"), G = ultgs(), kosong = G.filter(u => !u.siap).length, pc = n => ber ? Math.round(n / ber * 100) : 0;
-    $("#soKpi").innerHTML = [["Total analyzer", A.length, "doc", "primary", `${ber} dipantau${c("nol") ? ` · ${c("nol")} tanpa sensor SO2` : ""}`, ""], ["Sensor aktif", c("aktif") + c("segera"), "check", "p3", `${pc(c("aktif") + c("segera"))}% dari sensor dipantau`, "aktif"],
-      ["Segera habis", c("segera"), "rotate", "p2", `Sisa ${SEGERA} hari atau kurang`, "segera"], ["Sensor expired", c("habis"), "alert", "p1", `${pc(c("habis"))}% dari sensor dipantau`, "habis"],
-      ["ULTG tanpa sensor aktif", kosong, "pulse", "p1", `dari ${G.length} ULTG yang tercatat`, ""], ["Alat rusak / beranomali", A.filter(a => rusak(a) || a.anom).length, "wrench", "violet", "Menurut kolom KONDISI dan ANOMALI", "rusak"]]
+    $("#soKpi").innerHTML = [["Total analyzer", A.length, "doc", "primary", `${ber} bersensor SO2${c("nol") ? `, ${c("nol")} tidak` : ""}`, ""], ["Sensor aktif", c("aktif") + c("segera"), "check", "p3", `${pc(c("aktif") + c("segera"))}% dari ${ber} sensor`, "aktif"],
+      ["Segera habis", c("segera"), "rotate", "p2", `Sisa ${SEGERA} hari atau kurang`, "segera"], ["Sensor expired", c("habis"), "alert", "p1", `${pc(c("habis"))}% dari ${ber} sensor`, "habis"],
+      ["ULTG tanpa sensor aktif", kosong, "pulse", "p1", `dari ${G.length} ULTG`, ""], ["Alat rusak / beranomali", A.filter(a => rusak(a) || a.anom).length, "wrench", "violet", "Kondisi & anomali di sheet", "rusak"]]
       .map(([l, v, ic, t, sub, f]) => `<div class="card kpi tone-${t}${f ? " an-kpi-click" : ""}${f && S.st === f ? " on" : ""}"${f ? ` data-st="${f}" role="button" tabindex="0" title="Klik untuk memfilter"` : ""}><div class="kpi-icon">${icon(ic)}</div><div><div class="kpi-label">${l}</div><div class="kpi-value">${fmt(v)}</div><div class="kpi-sub">${sub}</div></div></div>`).join("");
   }
   function lifetime() {
-    const L = saring().filter(a => a.life !== null).sort((a, b) => sisa(b) - sisa(a) || a.ultg.localeCompare(b.ultg)), lo = -200, hi = Math.max(200, Math.ceil(Math.max(0, ...D.alat.map(a => sisa(a) || 0)) / 100) * 100), x = v => (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100;
+    const pilih = new Set(saring().map(a => a.i)), L = D.alat.filter(a => a.life !== null).sort((a, b) => sisa(b) - sisa(a) || a.ultg.localeCompare(b.ultg)), lo = -200, hi = Math.max(200, Math.ceil(Math.max(0, ...D.alat.map(a => sisa(a) || 0)) / 100) * 100), x = v => (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100;
     $("#soLifeSub").textContent = `Jumlah hari dari ${fmtTanggal(tglHitung())} sampai sensor habis · klik baris untuk rincian`;
-    if (!L.length) { $("#soLife").innerHTML = `<p class="dnil">Tidak ada sensor yang cocok dengan filter.</p>`; return; }
     const step = 200, ticks = []; for (let v = lo; v <= hi; v += step) ticks.push(v);
     const garis = ticks.map(v => `<i class="${v ? "" : "nol"}" style="left:${x(v)}%"></i>`).join("");
     $("#soLife").innerHTML = `<div class="so-life"><div class="so-row so-ax"><span></span><span class="so-tr">${ticks.map(v => `<em style="left:${x(v)}%">${v || "0"}</em>`).join("")}</span><span></span></div>
       ${L.map(a => { const n = sisa(a), s = status(a), z = x(0), p = x(n), tak = a.life === 0;
-        return `<button type="button" class="so-row" data-alat="${a.i}" title="${esc(`${a.ultg} · ${a.merk} ${a.tipe} (SN ${a.sn}) · ${tSisa(a)} · tanggal habis: ${tHabis(a)}`)}"><span class="so-lb"><b>${esc(U(a.ultg))}</b><small>${esc(a.merk)} ${esc(a.sn)}</small></span>
+        return `<button type="button" class="so-row${pilih.has(a.i) ? "" : " redup"}" data-alat="${a.i}" title="${esc(`${a.ultg} · ${a.merk} ${a.tipe} (SN ${a.sn}) · ${tSisa(a)} · tanggal habis: ${tHabis(a)}`)}"><span class="so-lb"><b>${esc(U(a.ultg))}</b><small>${esc(a.merk)} ${esc(a.sn)}</small></span>
           <span class="so-tr">${garis}${tak ? `<u class="so-dot" style="left:${z}%"></u>` : `<u class="${n > 0 ? "pos" : "neg"}${n < lo ? " potong" : ""}" style="left:${Math.min(z, p)}%;width:${Math.max(.6, Math.abs(p - z))}%;background:${ST[s][2]}"></u>`}</span><span class="so-v">${tSisa(a)}</span></button>`; }).join("")}</div>
       <div class="an-legend">${["aktif", "segera", "habis"].map(s => `<span><i style="background:${ST[s][2]}"></i>${ST[s][0]}</span>`).join("")}<span><i class="so-dot-l"></i>Habis, tanggal pasti tidak tercatat</span>${L.some(a => sisa(a) < lo && a.life !== 0) ? `<span class="muted">Batang bergaris dipotong di ${-lo} hari</span>` : ""}</div>`;
   }
   function kesiapan() {
     const G = ultgs(), upts = [...new Set(G.map(u => u.upt))].sort(), ok = G.filter(u => u.siap).length;
     $("#soUltg").innerHTML = `<p class="so-sum"><b>${ok} dari ${G.length}</b> ULTG memiliki sensor aktif</p>${upts.map(u => `<div class="so-u"><h4>${esc(U(u))}</h4>${G.filter(g => g.upt === u).sort((a, b) => a.siap - b.siap || a.ultg.localeCompare(b.ultg)).map(g => { const best = g.L.filter(siap).sort((a, b) => sisa(b) - sisa(a))[0];
-      return `<button type="button" class="so-g ${g.siap ? "ok" : "bad"}" data-ultg="${esc(g.ultg)}" title="Tampilkan alat ${esc(g.ultg)}">${svg(g.siap ? '<path d="m5 12.5 4.5 4.5L19 7.5"/>' : X)}<span><b>${esc(U(g.ultg))}</b><small>${g.siap ? `${g.siap} dari ${g.L.length} aktif, terlama ${fmt(sisa(best))} hari` : `0 dari ${g.L.length} aktif`}</small></span></button>`; }).join("")}</div>`).join("")}`;
+      return `<button type="button" class="so-g ${g.siap ? "ok" : "bad"}" data-ultg="${esc(g.ultg)}" title="Tampilkan alat ${esc(g.ultg)}">${svg(g.siap ? '<path d="m5 12.5 4.5 4.5L19 7.5"/>' : X)}<span><b>${esc(U(g.ultg))}</b><small>${g.siap ? `${g.siap} dari ${g.L.length} aktif · ${fmt(sisa(best))} hari` : `0 dari ${g.L.length} aktif`}</small></span></button>`; }).join("")}</div>`).join("")}`;
   }
   function jadwal() {
     const m = new Map(); D.alat.filter(siap).sort((a, b) => a.habis.localeCompare(b.habis)).forEach(a => { const k = a.habis.slice(0, 7); if (!m.has(k)) m.set(k, []); m.get(k).push(a); });

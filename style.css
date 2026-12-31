@@ -1598,3 +1598,14 @@ details[open]>summary .gd-chev{transform:rotate(180deg)}
 .st-act{display:flex;flex-wrap:wrap;gap:10px}.st-msg{margin:12px 0 0;font-size:13.5px;font-weight:600;color:var(--ok)}.st-msg:empty{display:none}.st-msg.bad{color:var(--p1)}
 .st-steps{margin:0 0 16px;padding-left:22px;display:flex;flex-direction:column;gap:9px;font-size:13.5px;line-height:1.55}
 @media (max-width:560px){.st-ver{grid-template-columns:1fr}.st-act .btn{flex:1 1 100%;justify-content:center}}
+/* Baris lipat AHI di Daftar Komponen */
+.tdb-table{container-type:inline-size}
+.tahi-tog{padding:3px 6px 3px 0;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.tahi-tog svg{width:16px;height:16px;fill:none;stroke:var(--primary);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.tahi-tog[aria-expanded=true] svg{transform:rotate(180deg)}
+tr.tahi-bisa{cursor:pointer}.table tr.tahi-on>td{background:var(--surface-2);border-bottom-color:transparent}
+.table tbody tr.tahi-exp>td,.table tbody tr.tahi-exp:hover>td{padding:0;background:var(--surface-2)}
+.tahi-in{position:sticky;left:0;width:100cqi;box-sizing:border-box;padding:4px 16px 18px;white-space:normal}
+.tahi-in .dsec{margin:0;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.tdb-table .tahi-dt{min-width:760px}.tdb-table .tahi-dt td,.tdb-table .tahi-dt th{min-width:0;max-width:none}.tdb-table .tahi-dt td{white-space:normal}.tdb-table .tahi-dt th:last-child{position:static}
+.table .tahi-dt tbody tr:hover td{background:var(--surface-2)}
+@media (max-width:760px){.tahi-in{padding:2px 8px 12px}.tahi-in .dsec{padding:12px}}

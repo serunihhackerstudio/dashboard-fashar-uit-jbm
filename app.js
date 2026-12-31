@@ -358,8 +358,8 @@ function renderTrafoDb() {
   const curSt = stOpts.some(o => o[0] === st) ? st : "";
   $("#tdbStatus").innerHTML = stOpts.map(([v, l, n]) => `<button type="button" data-v="${esc(v)}" class="${v === curSt ? "on" : ""}" aria-pressed="${v === curSt}">${l} <small>${n}</small></button>`).join("");
 
-  $("#tdbRows").innerHTML = rows.map((r, i) => `<tr data-key="${esc(tdbKey(r))}" data-st="${esc(r.status)}">
-    <td class="muted">${esc(r.no || "—")}</td><td><b>${esc(tdbName(r.komponen))}</b>${typeof TAHI !== "undefined" ? TAHI.chip(r) : ""}</td><td><code>${esc(r.sn || "—")}</code></td>
+  $("#tdbRows").innerHTML = rows.map((r, i) => `<tr data-key="${esc(tdbKey(r))}" data-st="${esc(r.status)}" data-i="${i}">
+    <td class="muted">${esc(r.no || "—")}</td><td><b>${esc(tdbName(r.komponen))}</b>${typeof TAHI !== "undefined" ? TAHI.chip(r, true) : ""}</td><td><code>${esc(r.sn || "—")}</code></td>
     <td>${esc(r.merk || "—")}</td><td class="num">${esc(r.kv || "—")}</td><td class="num">${esc(r.mva || "—")}</td>
     <td>${esc(r.gi)}<div class="muted sm">${esc(r.upt)}</div>${(() => { const m = tdbMovesOf(r).slice(-1)[0]; return m ? `<div class="mv-last">${icon("rotate", "ic xs")}Pindah ${esc(fmtD(m.tanggal))}</div>` : ""; })()}</td><td class="num">${esc(r.tahun || "—")}</td>
     <td><span class="badge ${tdbSt(r.status).tone}">${tdbSt(r.status).label}</span></td>
@@ -507,13 +507,14 @@ let tdbPage = 1, tdbShowAll = false;
 function tdbFilter(keepPage) {
   if (keepPage !== true) tdbPage = 1;
   const q = $("#tdbSearch").value.trim().toLowerCase(), loc = $("#tdbLoc").value, st = $("#tdbStatus .on")?.dataset.v || "";
-  const trs = [...document.querySelectorAll("#tdbRows tr")];
+  const trs = [...document.querySelectorAll("#tdbRows > tr[data-key]")]; // tanpa baris lipat AHI
   const match = trs.filter(tr => (!q || tr.textContent.toLowerCase().includes(q)) && (!loc || tr.dataset.key === loc) && (!st || tr.dataset.st === st));
   const n = match.length, per = tdbShowAll ? Math.max(n, 1) : TDB_PER_PAGE, pages = Math.max(1, Math.ceil(n / per));
   tdbPage = Math.min(Math.max(1, tdbPage), pages);
   const from = (tdbPage - 1) * per, to = Math.min(from + per, n);
   const show = new Set(match.slice(from, to));
   trs.forEach(tr => { tr.hidden = !show.has(tr); });
+  if (typeof TAHI !== "undefined") TAHI.lipat();
   $("#tdbEmpty").hidden = n > 0;
   $("#tdbCount").textContent = n
     ? `Menampilkan ${from + 1}–${to} dari ${n} komponen${n < TDB.rows.length ? ` (difilter dari ${TDB.rows.length})` : ""}`

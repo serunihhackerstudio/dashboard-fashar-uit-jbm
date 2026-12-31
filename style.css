@@ -1577,12 +1577,12 @@ details[open]>summary .gd-chev{transform:rotate(180deg)}
 @media (max-width:760px){.ia-dsum{grid-template-columns:1fr 1fr}.ia-katbars li{grid-template-columns:minmax(0,1fr) 70px 38px 44px}}
 /* Inspeksi aset / MTU (AHI) di Trafo Mobile (trafo-ahi.js) */
 .tahi-kat{display:flex;flex-direction:column;gap:10px;padding:16px 18px;color:var(--text);font:inherit;text-align:left;cursor:pointer}
-.tahi-kat:hover{background:var(--surface-2)}.tahi-kat.on{outline:2px solid var(--primary);outline-offset:-2px}
+.tahi-kat:hover{background:var(--surface-2)}
 .tahi-kat small{font-size:12px;line-height:1.5;color:var(--text-2)}
 .tahi-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tahi-h b{font-size:13.5px}.tahi-h strong{font-size:24px;line-height:1}
 .tahi-bar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden}.tahi-bar i{display:block;min-width:4px}
 .tahi-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--text-2)}.tahi-leg span{display:inline-flex;align-items:center;gap:5px}.tahi-leg i{width:9px;height:9px;border-radius:3px}
-.tahi-list{margin-top:16px}.tahi-sel{display:flex;flex-wrap:wrap;gap:10px}
+.tahi-sel{display:flex;flex-wrap:wrap;gap:10px}
 .tahi-table{min-width:940px}.tahi-table td,.tahi-dt td{vertical-align:top;white-space:normal}.tahi-table tr[data-tr]{cursor:pointer}
 .tahi-dt{min-width:760px}.dsec .tahi-leg{margin:8px 0 12px}
 .tahi-warn{margin-top:4px;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--p2) 70%,var(--text))}
@@ -1609,3 +1609,8 @@ tr.tahi-bisa{cursor:pointer}.table tr.tahi-on>td{background:var(--surface-2);bor
 .tdb-table .tahi-dt{min-width:760px}.tdb-table .tahi-dt td,.tdb-table .tahi-dt th{min-width:0;max-width:none}.tdb-table .tahi-dt td{white-space:normal}.tdb-table .tahi-dt th:last-child{position:static}
 .table .tahi-dt tbody tr:hover td{background:var(--surface-2)}
 @media (max-width:760px){.tahi-in{padding:2px 8px 12px}.tahi-in .dsec{padding:12px}}
+.tahi-tog{flex-wrap:nowrap;white-space:nowrap}.tahi-tog svg{flex:none}
+.btn.upload{background:#0f766e;color:#fff}.btn.upload:hover{filter:brightness(1.1)}.btn.upload:disabled{opacity:.75}
+.tahi-lihat{margin-top:auto;font-size:12.5px;font-weight:700;color:var(--primary)}
+.tahi-dlg{width:min(1120px,calc(100vw - 24px))}.tahi-dlg .tdb-toolbar{padding:16px 0 14px}.tahi-dlg .tahi-leg{margin-top:8px}.tahi-dlg .modal-foot{align-items:center}
+.section-head>div:has(>#tdbSource){flex:1 1 300px;min-width:0}

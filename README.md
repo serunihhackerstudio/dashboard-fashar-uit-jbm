@@ -54,6 +54,11 @@ Tanpa langkah di bawah, halaman tetap tampil dengan data statis (`data/trafo-mob
 
 Jika `Code.gs` diubah, gunakan **Deploy → Manage deployments → Edit → Version: New version** agar URL tetap sama.
 
+### Kondisi Aset (AHI) di Trafo Mobile
+- Sumber: export **Monitoring AHI Per Jenis Asset** (`.xlsx`, satu file per jenis aset). Hanya baris dengan bay `TRF MOBILE …` yang diambil.
+- Kategori: *Power Transformer* → MOBILE POWER TRANSFORMER, *Cubicle* → MOBILE CUBICLE, jenis lain → MOBILE SWITCHGEAR. Dicocokkan ke database lewat kategori + gardu induk (export tidak memuat serial number).
+- Memperbarui: `python3 tools/xlsx_ahi_to_js.py "<file1>.xlsx" ["<file2>.xlsx" …]` lalu commit `data/trafo-mobile-ahi.js`. Jenis aset di file baru menggantikan data lama jenis itu; jenis lain dipertahankan. Tampilan: `trafo-ahi.js`.
+
 ### Tanggal "Diperbarui" Trafo Mobile
 - Mengikuti **waktu perubahan data terakhir**: edit/tambah komponen, foto, riwayat lokasi, atau dokumen BA lewat dashboard; edit langsung di sheet `2. TRAFO MOBILE` / `RIWAYAT LOKASI` (simple trigger `onEdit`); atau isi data yang berubah saat dimuat ulang (sinkronisasi, dicek dengan hash). Disimpan di Script Property `TRAFO_UPDATED` dan dikirim sebagai `updated` oleh Apps Script.
 - Arahkan kursor ke chip **Diperbarui** untuk melihat jam perubahannya.

@@ -1616,7 +1616,12 @@ tr.tahi-bisa{cursor:pointer}.table tr.tahi-on>td{background:var(--surface-2);bor
 .section-head>div:has(>#tdbSource){flex:1 1 300px;min-width:0}
 /* Sensor SO2 (so2.js) */
 .so-info{margin:16px 0 0}
-.so-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}.so-side{display:grid;gap:16px}
+.so-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin-top:16px}.so-side{display:flex;flex-direction:column;gap:16px;min-width:0}
+/* kartu .so-isi mengisi tinggi baris: isinya direnggangkan, bukan menyisakan ruang kosong */
+.so-isi,.so-isi>.card-body{display:flex;flex-direction:column}.so-isi>.card-body,.so-side>.so-isi{flex:1}
+.so-life{flex:1;display:grid;grid-template-rows:20px;grid-auto-rows:minmax(34px,1fr)}.so-row.redup{opacity:.22}
+.so-isi .so-stack{flex:1;justify-content:space-evenly}.so-isi .an-stack-bar{height:20px}
+.so-kpis .kpi-icon{width:38px;height:38px;flex-basis:38px;border-radius:11px}.so-kpis .kpi{gap:11px}
 .so-row{display:grid;grid-template-columns:170px minmax(0,1fr) 104px;gap:12px;align-items:center;width:100%;padding:0 6px;border:0;border-radius:8px;background:none;color:var(--text);font:inherit;text-align:left}
 button.so-row{cursor:pointer}button.so-row:hover{background:var(--surface-2)}
 .so-lb{min-width:0;padding:4px 0}.so-lb b,.so-lb small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.so-lb b{font-size:12.5px;line-height:1.3}.so-lb small{font-size:11px;color:var(--text-2)}
@@ -1627,16 +1632,19 @@ button.so-row{cursor:pointer}button.so-row:hover{background:var(--surface-2)}
 .so-ax .so-tr{min-height:20px}.so-ax em{position:absolute;transform:translateX(-50%);font-size:11px;font-style:normal;color:var(--text-2)}
 .so-v{font-size:12.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .so-sum{margin:0 0 12px;font-size:13.5px}.so-sum b{font-size:18px}
-.so-u{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;margin-bottom:14px}.so-u:last-child{margin-bottom:0}.so-u h4{grid-column:1/-1;margin:0;font-size:12px;color:var(--text-2)}
-.so-g{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}.so-g:hover{background:var(--surface-2)}
+.so-u{display:flex;flex-wrap:wrap;gap:6px 8px;margin-bottom:12px}.so-u:last-child{margin-bottom:0}.so-u h4{flex:0 0 100%;margin:0;font-size:12px;color:var(--text-2)}
+.so-g{flex:1 1 145px;display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}.so-g:hover{background:var(--surface-2)}
 .so-g svg{flex:none;width:16px;height:16px;margin-top:1px;fill:none;stroke:var(--ok);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.so-g.bad svg{stroke:var(--p1)}.so-g.bad{background:color-mix(in srgb,var(--p1) 7%,var(--surface))}
 .so-g b{display:block;font-size:12.5px;line-height:1.35}.so-g small{font-size:11.5px;color:var(--text-2);line-height:1.35;display:block}
-.so-jd,.so-jd ul,.so-lap{list-style:none;margin:0;padding:0}.so-jd>li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--border)}.so-jd>li:first-child{border-top:0;padding-top:0}
+.so-jd,.so-jd ul,.so-lap{list-style:none;margin:0;padding:0}.so-jd{flex:1;display:flex;flex-direction:column;justify-content:space-between}.so-jd ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 8px}.so-jd>li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--border)}.so-jd>li:first-child{border-top:0;padding-top:0}
 .so-bl b,.so-bl small{display:block}.so-bl b{font-size:13px}.so-bl small{font-size:11.5px;color:var(--text-2)}
 .so-jd button{width:100%;padding:3px 6px;border:0;border-radius:6px;background:none;color:var(--text);font:inherit;font-size:12.5px;font-weight:600;text-align:left;cursor:pointer}.so-jd button:hover{background:var(--surface-2)}.so-jd button span{display:block;font-size:11.5px;font-weight:500;color:var(--text-2)}
-.so-stack li{grid-template-columns:120px minmax(0,1fr) 28px;cursor:pointer}
+.so-stack li{grid-template-columns:88px minmax(0,1fr) 24px;cursor:pointer}
 .so-table .table{min-width:980px}.so-table td{vertical-align:top;white-space:normal}.so-table tr[data-alat]{cursor:pointer}.so-table th button{padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;white-space:nowrap}
 .so-an{margin-top:4px;color:var(--text-2);max-width:260px}
 .so-lap li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--border);font-size:13px}.so-lap li:first-child{border-top:0}.so-lap b{font-weight:600}.so-lap li>span:first-child{color:var(--text-2)}
-@media (max-width:1240px){.so-grid{grid-template-columns:minmax(0,1fr)}.so-side{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
-@media (max-width:760px){.so-side{grid-template-columns:minmax(0,1fr)}.so-row{grid-template-columns:104px minmax(0,1fr) 88px;gap:8px;padding:0 2px}.so-v{font-size:11.5px}.so-ax em{font-size:10px}.so-lap li{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1400px){.so-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.so-row{grid-template-columns:138px minmax(0,1fr) 100px}}
+@media (max-width:1080px){.so-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.so-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.so-row{grid-template-columns:104px minmax(0,1fr) 88px;gap:8px;padding:0 2px}.so-v{font-size:11.5px}.so-ax em{font-size:10px}.so-lap li{grid-template-columns:minmax(0,1fr)}}
+#soFilter .ab-filter-right{flex:1 1 100%}#soFilter .ab-filter-right select{flex:1 1 150px;max-width:none}#soFilter .ab-filter-right .search{flex:3 1 260px;width:auto}
+.so-table td:nth-child(4),.so-table td:nth-child(5),.so-table td:nth-child(6){white-space:nowrap}

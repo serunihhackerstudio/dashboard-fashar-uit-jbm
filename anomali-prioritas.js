@@ -15,25 +15,25 @@
   };
   // [tingkat, kategori, pola, sumber teks] — sumber: "all" = anomali+kesimpulan+kronologi, "ak" = anomali+kesimpulan, "a" = anomali saja
   const RULES = [
-    [4, "Administratif / kelengkapan", /tidak (include|termasuk) dalam pengadaan|belum termasuk/, "ak"],
-    [1, "Bahaya keselamatan", /asap|terbakar|hangus|meledak|ledakan|korslet|konslet|overheat|panas berlebih|tersetrum|kebocoran gas/, "all"],
-    [2, "Hidup-mati tidak stabil", /kadang (nyala|hidup) kadang mati|kadang mati|sering mati|sering off/, "a"],
-    [3, "Penyimpanan / software", /sering blank|blank dan harus di ?restar/, "a"],
-    [1, "Catu daya utama rusak", /(kerusakan|rusak)[^.]{0,20}(power ?supply|power suplai|catu daya)|(power ?supply|power suplai|catu daya)[^.]{0,10}rusak/, "ak"],
-    [1, "Kerusakan fisik berat", /\bpecah\b|\bpatah\b|baling.{0,12}(gak|tidak|ga) bisa|jatuh/, "a"],
-    [1, "Mati total / tidak menyala", /mati total|tidak (bisa |dapat |mau )?(menyala|nyala|hidup|dinyalakan|on)\b|tidak bisa di ?nyalakan|\bmati\b(?! sendiri)|lcd blank|layar (pada alat uji )?blank|layar mati/, "a"],
-    [1, "Tidak dapat menginjeksi / mengukur", /tidak (bisa|dapat|mampu) (men|meng)?(inject|injek|injeksi|trigger|mengalirkan|melakukan pengujian|melakukan pengukuran|pengujian|mengukur|digunakan untuk pengujian)|gagal (inject|injeksi)|inject gagal|tidak bisa (men )?trigger|tidak keluar|tidak terbaca|tidak bunyi saat di ?test|tidak muncul/, "a"],
-    [1, "Alat tidak dapat dioperasikan", /tidak (bisa|dapat) (di ?gunakan|di ?pakai|dioperasikan|beroperasi)|tidak berfungsi(?! dengan baik)|rusak total|fungsi 30%/, "ak"],
-    [2, "Hasil uji tidak valid / tidak akurat", /tidak (akurat|presisi|valid|stabil|sesuai|tepat)|hasil (uji |ukur |pengukuran )?(acak|kacau|berubah)|acak|hunting|devias|devisiasi|selisih|stagnan|tetap di|berbeda|pembacaan[^.]{0,20}bermasalah|kacau|bad signal|kurang sensitive|tidak sensitif|tidak bisa fokus|susah untuk fokus/, "a"],
-    [2, "Sensor / filter kedaluwarsa", /expired|kadaluarsa|kedaluwarsa|exhaust/, "a"],
-    [2, "Tidak lolos kalibrasi", /tidak lolos (uji )?(kalibrasi|kaibrasi|sertifikasi)|lolos kalibrasi|kalibrasi ulang/, "ak"],
-    [2, "Error saat pengujian", /error|eror|gagal|abnormal/, "a"],
-    [3, "Catu daya / baterai", /bat(e|t)?r(e|a)?i|baterai|batre|battry|battre|batere|batrai|lowbat|drop|charge|cas\b|ngecas|power supply|power suplai|catu daya|sumber/, "a"],
-    [3, "Layar / tampilan", /layar|lcd|display|touchscreen|monitor|buram/, "a"],
-    [3, "Penyimpanan / software", /save|simpan|memory|restart|restar|hang|nghang|stuck|lemot|loading|software|capture/, "a"],
-    [3, "Kabel / probe / konektor", /kabel|probe|channel|konektor|connect|port|keypad|tombol|selector|sensor|laser|kamera/, "a"],
-    [3, "Kinerja menurun", /kesulitan|susah|lambat|lemot/, "a"],
-    [4, "Fisik ringan", /engsel|oblak|casing|\btas\b|baut|cover/, "a"],
+    [4, "Administratif / kelengkapan", /tidak (include|termasuk) dalam pengadaan|belum termasuk/, "ak", "tidak include / tidak termasuk dalam pengadaan"],
+    [1, "Bahaya keselamatan", /asap|terbakar|hangus|meledak|ledakan|korslet|konslet|overheat|panas berlebih|tersetrum|kebocoran gas/, "all", "asap, terbakar, hangus, meledak, korslet, overheat, panas berlebih, tersetrum, kebocoran gas"],
+    [2, "Hidup-mati tidak stabil", /kadang (nyala|hidup) kadang mati|kadang mati|sering mati|sering off/, "a", "kadang nyala kadang mati, sering mati, sering off"],
+    [3, "Penyimpanan / software", /sering blank|blank dan harus di ?restar/, "a", "tidak bisa save / simpan, memory card, restart, hang, stuck, lemot, sering blank, software"],
+    [1, "Catu daya utama rusak", /(kerusakan|rusak)[^.]{0,20}(power ?supply|power suplai|catu daya)|(power ?supply|power suplai|catu daya)[^.]{0,10}rusak/, "ak", "power supply / catu daya rusak"],
+    [1, "Kerusakan fisik berat", /\bpecah\b|\bpatah\b|baling.{0,12}(gak|tidak|ga) bisa|jatuh/, "a", "pecah, patah, jatuh, baling-baling tidak bisa"],
+    [1, "Mati total / tidak menyala", /mati total|tidak (bisa |dapat |mau )?(menyala|nyala|hidup|dinyalakan|on)\b|tidak bisa di ?nyalakan|\bmati\b(?! sendiri)|lcd blank|layar (pada alat uji )?blank|layar mati/, "a", "mati total, mati, tidak menyala / tidak bisa hidup / tidak bisa dinyalakan, LCD / layar blank, layar mati"],
+    [1, "Tidak dapat menginjeksi / mengukur", /tidak (bisa|dapat|mampu) (men|meng)?(inject|injek|injeksi|trigger|mengalirkan|melakukan pengujian|melakukan pengukuran|pengujian|mengukur|digunakan untuk pengujian)|gagal (inject|injeksi)|inject gagal|tidak bisa (men )?trigger|tidak keluar|tidak terbaca|tidak bunyi saat di ?test|tidak muncul/, "a", "tidak bisa inject / injeksi / trigger, gagal inject, tidak dapat melakukan pengujian / pengukuran, tidak keluar, tidak terbaca, tidak bunyi saat test"],
+    [1, "Alat tidak dapat dioperasikan", /tidak (bisa|dapat) (di ?gunakan|di ?pakai|dioperasikan|beroperasi)|tidak berfungsi(?! dengan baik)|rusak total|fungsi 30%/, "ak", "tidak bisa / dapat digunakan, dipakai, dioperasikan; tidak berfungsi; rusak total"],
+    [2, "Hasil uji tidak valid / tidak akurat", /tidak (akurat|presisi|valid|stabil|sesuai|tepat)|hasil (uji |ukur |pengukuran )?(acak|kacau|berubah)|acak|hunting|devias|devisiasi|selisih|stagnan|tetap di|berbeda|pembacaan[^.]{0,20}bermasalah|kacau|bad signal|kurang sensitive|tidak sensitif|tidak bisa fokus|susah untuk fokus/, "a", "tidak akurat / presisi / valid / stabil / sesuai, hasil acak / kacau, hunting, deviasi, selisih, stagnan, berbeda dengan alat lain, bad signal, tidak bisa fokus"],
+    [2, "Sensor / filter kedaluwarsa", /expired|kadaluarsa|kedaluwarsa|exhaust/, "a", "expired, kedaluwarsa, exhausted"],
+    [2, "Tidak lolos kalibrasi", /tidak lolos (uji )?(kalibrasi|kaibrasi|sertifikasi)|lolos kalibrasi|kalibrasi ulang/, "ak", "tidak lolos kalibrasi / sertifikasi, kalibrasi ulang"],
+    [2, "Error saat pengujian", /error|eror|gagal|abnormal/, "a", "error, gagal, abnormal"],
+    [3, "Catu daya / baterai", /bat(e|t)?r(e|a)?i|baterai|batre|battry|battre|batere|batrai|lowbat|drop|charge|cas\b|ngecas|power supply|power suplai|catu daya|sumber/, "a", "baterai / batre drop, lowbat, tidak bisa dicharge, port charger, tempat / dudukan baterai, sumber"],
+    [3, "Layar / tampilan", /layar|lcd|display|touchscreen|monitor|buram/, "a", "layar, LCD, display, touchscreen, monitor, buram"],
+    [3, "Penyimpanan / software", /save|simpan|memory|restart|restar|hang|nghang|stuck|lemot|loading|software|capture/, "a", "tidak bisa save / simpan, memory card, restart, hang, stuck, lemot, sering blank, software"],
+    [3, "Kabel / probe / konektor", /kabel|probe|channel|konektor|connect|port|keypad|tombol|selector|sensor|laser|kamera/, "a", "kabel, probe, channel, konektor, port, keypad, tombol, selector, sensor, laser, kamera"],
+    [3, "Kinerja menurun", /kesulitan|susah|lambat|lemot/, "a", "kesulitan, susah, lambat, lemot"],
+    [4, "Fisik ringan", /engsel|oblak|casing|\btas\b|baut|cover/, "a", "engsel, oblak, casing, tas, baut, cover"],
     [2, "Rusak (deskripsi umum)", /rusak|tidak sesuai|bermasalah|anomali/, "ak"]
   ];
   const txt = (r, src) => (src === "a" ? [r.anomali] : src === "ak" ? [r.anomali, r.kesimpulan] : [r.anomali, r.kesimpulan, r.kronologi]).join(" ").toLowerCase().replace(/\s+/g, " ");
@@ -53,5 +53,5 @@
   }
   window.anomaliPrioritas = prio;
   window.ANOMALI_PRIO_LEVELS = LV;
-  window.ANOMALI_PRIO_RULES = RULES.map(([l, k]) => ({ lvl: l, kat: k }));
+  window.ANOMALI_PRIO_RULES = RULES.map(([l, k, , src, kw], i) => ({ no: i + 1, lvl: l, kat: k, src, kw }));
 })();

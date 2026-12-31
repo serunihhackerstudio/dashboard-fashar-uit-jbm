@@ -46,8 +46,8 @@
 
    <div class="card an-prio-card">
     <div class="card-head"><div><h3>Prioritas penanganan</h3><p>Ditentukan otomatis dari isi kolom anomali / kerusakan · issue open saja · klik untuk memfilter tabel</p></div>
-     <button type="button" class="btn ghost sm" id="anPrioInfo" aria-expanded="false">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/>')}Kriteria prioritas</button></div>
-    <div class="card-body"><div id="anPrio"></div><div class="an-crit" id="anCrit" hidden></div></div>
+     <button type="button" class="btn primary sm" id="anPrioInfo">${svg('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13M8 7h7M8 11h5"/>')}Panduan penentuan prioritas</button></div>
+    <div class="card-body"><div id="anPrio"></div></div>
    </div>
 
    <div class="an-grid">
@@ -127,17 +127,6 @@
         <span class="an-pcol-k">${[...kat.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `<i>${esc(k)} <em>${v}</em></i>`).join("") || `<i class="muted">—</i>`}</span>
         <span class="an-pcol-a">${svg('<path d="M5 12h14M13 6l6 6-6 6"/>')}${esc(L.act || "")}</span></button>`; }).join("")}</div>
       ${done ? `<p class="muted sm an-note">${done} laporan dengan issue close tidak dihitung dalam antrean prioritas.</p>` : ""}`;
-    if (!$("#anCrit").dataset.done) {
-      const R = window.ANOMALI_PRIO_RULES || [], g = l => [...new Set(R.filter(x => x.lvl === l).map(x => x.kat))];
-      $("#anCrit").innerHTML = `<h4>Cara menentukan prioritas</h4>
-        <ol><li>Teks <b>Anomali / Kerusakan</b> (ditambah Kesimpulan, dan Kronologi untuk tanda bahaya) dicocokkan dengan kata kunci di bawah, berurutan dari atas. Aturan pertama yang cocok menentukan tingkat.</li>
-        <li>Bila kondisi <b>sesudah</b> masih <b>Normal</b>, prioritas diturunkan 1 tingkat. Bila sesudah <b>50%</b> (masih berfungsi sebagian), P1 diturunkan menjadi P2. Tanda bahaya keselamatan tidak diturunkan.</li>
-        <li>Bila <b>Evaluasi FASHAR</b> sudah menetapkan prioritas <b>Tinggi</b>, tingkat minimal P2.</li>
-        <li>Laporan dengan <b>issue close</b> ditandai selesai dan tidak masuk antrean.</li></ol>
-        <div class="an-crit-grid">${[1, 2, 3, 4].map(l => `<div style="--c:${(LV[l] || {}).c}"><b>${(LV[l] || {}).k} · ${esc((LV[l] || {}).l || "")}</b><p>${esc((LV[l] || {}).d || "")}</p><ul>${g(l).map(k => `<li>${esc(k)}</li>`).join("")}</ul></div>`).join("")}</div>
-        <p class="muted sm">Prioritas ini adalah bantuan penyaringan otomatis; keputusan akhir tetap pada verifikasi & evaluasi FASHAR.</p>`;
-      $("#anCrit").dataset.done = 1;
-    }
   }
 
   /* ---------- Grafik ---------- */
@@ -237,6 +226,91 @@
     $("#anDialog").showModal();
   }
 
+  /* ---------- Panduan penentuan prioritas ---------- */
+  document.body.insertAdjacentHTML("beforeend", `<dialog class="modal modal-lg an-guide" id="anGuide" aria-labelledby="anGuideTitle"><div class="modal-wrap">
+   <header class="modal-head"><div><h3 id="anGuideTitle">Panduan penentuan prioritas alat uji</h3><p>Cara dashboard menentukan prioritas penanganan setiap laporan anomali</p></div><button class="icon-btn" type="button" onclick="this.closest('dialog').close()" aria-label="Tutup">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button></header>
+   <div class="modal-body" id="anGuideBody"></div>
+   <footer class="modal-foot"><div class="modal-btns"><button class="btn ghost" type="button" id="anGuidePrint">${svg('<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/>')}Cetak panduan</button><button class="btn primary" type="button" onclick="this.closest('dialog').close()">Tutup</button></div></footer></div></dialog>`);
+  const SRC_TXT = { a: "Anomali / kerusakan", ak: "Anomali + kesimpulan", all: "Anomali + kesimpulan + kronologi" };
+  function guideHTML() {
+    const R = window.ANOMALI_PRIO_RULES || [], open = ROWS.filter(r => !r.p.selesai);
+    const lv = l => LV[l] || {}, badge = l => `<span class="an-prio" style="--c:${lv(l).c}"><b>${lv(l).k}</b>${esc(lv(l).l)}</span>`;
+    const cnt = kat => open.filter(r => r.p.kat === kat).length;
+    const contoh = l => { const seen = new Set(); return open.filter(r => r.p.lvl === l && r.p.base === l && r.anomali && !seen.has(r.anomali.toLowerCase()) && seen.add(r.anomali.toLowerCase())).slice(0, 3); };
+    const pick = (f) => ROWS.find(f);
+    const ex = [pick(r => r.p.kat === "Bahaya keselamatan"), pick(r => r.p.kat === "Mati total / tidak menyala" && r.p.base === r.p.lvl), pick(r => r.p.kat === "Tidak lolos kalibrasi"),
+      pick(r => r.p.kat === "Catu daya / baterai" && r.p.base === r.p.lvl), pick(r => /Normal/.test(r.p.notes.join(" "))), pick(r => /FASHAR/.test(r.p.notes.join(" ")))].filter(Boolean);
+    const toc = [["anG1", "Tujuan"], ["anG2", "Empat tingkat"], ["anG3", "Alur penentuan"], ["anG4", "Kata kunci"], ["anG5", "Penyesuaian"], ["anG6", "Contoh"], ["anG7", "Tips laporan"]];
+    return `<nav class="an-g-toc">${toc.map(([id, t], i) => `<a href="#anomali" data-gto="${id}"><b>${i + 1}</b>${t}</a>`).join("")}</nav>
+
+    <section class="an-g-sec" id="anG1"><h4>1. Tujuan</h4>
+     <p>Setiap laporan anomali dari SIMANJI diberi <b>prioritas penanganan P1–P4</b> agar alat uji yang paling mengganggu pekerjaan pemeliharaan ditangani lebih dulu. Prioritas dihitung otomatis dari <b>isi teks laporan</b> (kolom Anomali / Kerusakan, Kesimpulan, dan Kronologi), kondisi alat sesudah anomali, serta hasil Evaluasi FASHAR bila sudah ada.</p>
+     <div class="an-g-note">${svg('<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/>')}<span>Prioritas ini adalah <b>alat bantu penyaringan</b>. Keputusan akhir tetap pada verifikasi dan Evaluasi FASHAR.</span></div></section>
+
+    <section class="an-g-sec" id="anG2"><h4>2. Empat tingkat prioritas</h4>
+     <div class="an-g-levels">${[1, 2, 3, 4].map(l => `<div class="an-g-lv" style="--c:${lv(l).c}">
+       <div class="an-g-lv-h">${badge(l)}<span class="an-g-lv-n">${open.filter(r => r.p.lvl === l).length}<small>laporan open</small></span></div>
+       <p class="an-g-lv-d">${esc(lv(l).d || "")}</p>
+       <div class="an-g-lbl">Ciri-ciri kerusakan</div><ul>${[...new Set(R.filter(x => x.lvl === l).map(x => x.kat))].map(k => `<li>${esc(k)}</li>`).join("")}</ul>
+       <div class="an-g-lbl">Contoh dari data</div><ul class="an-g-ex">${contoh(l).map(r => `<li>“${esc(r.anomali.length > 90 ? r.anomali.slice(0, 90) + "…" : r.anomali)}”</li>`).join("") || "<li>—</li>"}</ul>
+       <div class="an-g-act"><b>Tindak lanjut:</b> ${esc(lv(l).act || "")}</div></div>`).join("")}</div></section>
+
+    <section class="an-g-sec" id="anG3"><h4>3. Alur penentuan</h4>
+     <p>Pertanyaan dijawab berurutan dari atas. Jawaban <b>“Ya”</b> pertama menentukan tingkat awal, lalu tingkat disesuaikan (langkah 5).</p>
+     <ol class="an-g-flow">
+      <li style="--c:${lv(1).c}"><span class="q">Ada tanda <b>bahaya keselamatan</b>? (asap, terbakar, overheat, korslet, kebocoran gas — juga dicari di kronologi)</span><span class="a">Ya → ${badge(1)}</span></li>
+      <li style="--c:${lv(1).c}"><span class="q">Alat <b>tidak dapat dipakai sama sekali</b>? (mati total / tidak menyala, tidak bisa inject atau mengukur, tidak dapat dioperasikan, pecah / patah, power supply rusak)</span><span class="a">Ya → ${badge(1)}</span></li>
+      <li style="--c:${lv(2).c}"><span class="q">Alat menyala tetapi <b>hasil uji tidak dapat dipercaya</b>? (tidak akurat / acak / hunting, tidak lolos kalibrasi, sensor atau filter expired, error saat pengujian, hidup-mati tidak stabil)</span><span class="a">Ya → ${badge(2)}</span></li>
+      <li style="--c:${lv(3).c}"><span class="q">Hanya <b>fungsi pendukung</b> yang terganggu? (baterai / charging, layar, penyimpanan / software, kabel / probe / konektor, kinerja menurun)</span><span class="a">Ya → ${badge(3)}</span></li>
+      <li style="--c:${lv(4).c}"><span class="q">Hanya <b>kerusakan minor</b> atau <b>administratif</b>? (engsel oblak, casing, kelengkapan pengadaan)</span><span class="a">Ya → ${badge(4)}</span></li>
+      <li style="--c:${lv(2).c}"><span class="q">Laporan hanya menulis <b>“rusak”</b> tanpa rincian?</span><span class="a">→ ${badge(2)} agar segera diverifikasi</span></li>
+     </ol>
+     <p class="muted sm">Urutan pengecekan yang dipakai sistem persis mengikuti tabel kata kunci di bawah (nomor urut). Beberapa pola khusus dicek lebih dulu, misalnya “kadang nyala kadang mati” (P2) sebelum “mati” (P1), agar tidak salah tingkat.</p></section>
+
+    <section class="an-g-sec" id="anG4"><h4>4. Daftar kata kunci</h4>
+     <div class="table-wrap an-g-table"><table class="table"><thead><tr><th>No</th><th>Tingkat</th><th>Kategori</th><th>Kata kunci (contoh)</th><th>Dicari pada</th><th class="num">Laporan</th></tr></thead><tbody>
+      ${R.map(x => `<tr><td class="num">${x.no}</td><td>${badge(x.lvl)}</td><td><b>${esc(x.kat)}</b></td><td class="sm">${esc(x.kw || "")}</td><td class="sm">${esc(SRC_TXT[x.src] || x.src)}</td><td class="num">${cnt(x.kat)}</td></tr>`).join("")}
+     </tbody></table></div>
+     <p class="muted sm">Pencocokan tidak membedakan huruf besar/kecil. Kolom “Laporan” menghitung laporan open per kategori (kategori yang muncul dua kali dihitung gabungan).</p></section>
+
+    <section class="an-g-sec" id="anG5"><h4>5. Penyesuaian tingkat</h4>
+     <div class="an-g-adj">
+      <div><b>Kondisi sesudah “Normal”</b><p>Alat masih dapat dipakai → prioritas <b>turun 1 tingkat</b> (mis. P2 → P3). Tidak berlaku untuk tanda bahaya keselamatan.</p></div>
+      <div><b>Kondisi sesudah “50%”</b><p>Alat masih berfungsi sebagian → <b>P1 diturunkan menjadi P2</b>.</p></div>
+      <div><b>Evaluasi FASHAR “Tinggi”</b><p>Penetapan FASHAR dihormati → prioritas <b>minimal P2</b>.</p></div>
+      <div><b>Issue CLOSE</b><p>Anomali sudah selesai → ditandai <b>Selesai</b> dan tidak dihitung dalam antrean prioritas.</p></div>
+     </div></section>
+
+    <section class="an-g-sec" id="anG6"><h4>6. Contoh penerapan</h4>
+     <div class="an-g-cases">${ex.map(r => `<div class="an-g-case" style="--c:${r.p.c}"><div class="an-g-case-h"><b>${esc(r.jenis)}</b><span class="muted sm">${esc(r.id || "")} · ${esc(tgl(r.tgl))}</span></div>
+       <p class="an-g-quote">“${esc(r.anomali.length > 140 ? r.anomali.slice(0, 140) + "…" : r.anomali)}”</p>${/kronologi/.test(r.p.alasan) && r.kronologi ? `<p class="an-g-quote an-g-kron"><b>Kronologi:</b> “${esc(r.kronologi.length > 140 ? r.kronologi.slice(0, 140) + "…" : r.kronologi)}”</p>` : ""}
+       <ol class="an-g-steps"><li>${esc(r.p.alasan)} → kategori <b>${esc(r.p.kat)}</b> (${esc((LV[r.p.base] || {}).k || "")})</li>${r.p.notes.map(n => `<li>${esc(n)}</li>`).join("")}<li>Kondisi: ${esc(kondTxt(r.sebelum))} → ${esc(kondTxt(r.sesudah))}</li></ol>
+       <div class="an-g-case-r">Hasil: ${prioBadge(r)}</div></div>`).join("")}</div></section>
+
+    <section class="an-g-sec" id="anG7"><h4>7. Tips menulis laporan anomali agar prioritas tepat</h4>
+     <ul class="an-g-tips">
+      <li><b>Tulis gejala yang spesifik</b>, bukan hanya “rusak”. Contoh: “alat tidak bisa menyala walau baterai baru”, “hasil tahanan isolasi berbeda 30% dengan alat pembanding”.</li>
+      <li><b>Sebutkan apakah alat masih bisa dipakai</b> untuk pengujian, dan isi kolom kondisi <b>sesudah</b> dengan benar (Normal / Rusak).</li>
+      <li><b>Laporkan tanda bahaya dengan jelas</b> (asap, bau hangus, panas berlebih, tersetrum) di kolom anomali atau kronologi.</li>
+      <li>Untuk masalah akurasi, cantumkan <b>pembanding</b> atau hasil kalibrasi terakhir.</li>
+      <li>Untuk komponen pendukung, sebutkan bagiannya: baterai, layar, kabel, probe, memory card, dan sebagainya.</li>
+     </ul></section>`;
+  }
+  function openGuide() {
+    $("#anGuideBody").innerHTML = guideHTML();
+    $("#anGuide").showModal(); $("#anGuideBody").scrollTop = 0;
+  }
+  $("#anGuide").addEventListener("click", e => {
+    if (e.target === $("#anGuide")) return $("#anGuide").close();
+    const a = e.target.closest("[data-gto]"); if (a) { e.preventDefault(); const t = document.getElementById(a.dataset.gto); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  });
+  $("#anGuidePrint").addEventListener("click", () => {
+    const w = window.open("", "_blank"); if (!w) return toast("Izinkan pop-up untuk mencetak panduan");
+    const css = [...document.querySelectorAll('link[rel="stylesheet"]')].map(l => `<link rel="stylesheet" href="${l.href}">`).join("");
+    w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Panduan penentuan prioritas alat uji</title>${css}<style>body{background:#fff;padding:24px;max-width:1000px;margin:auto}.an-g-toc{display:none}</style></head><body><h2>Panduan penentuan prioritas alat uji</h2><p class="muted">Dashboard PDKB &amp; FASHAR · data ${esc(DOC.sistem || "SIMANJI")} per ${esc(tgl(DOC.per))}</p>${guideHTML()}</body></html>`);
+    w.document.close(); setTimeout(() => w.print(), 600);
+  });
+
   /* ---------- Event ---------- */
   sec.addEventListener("click", e => {
     const t = e.target;
@@ -254,7 +328,7 @@
     const tr = t.closest("#anRows tr[data-i]"); if (tr) openDetail(+tr.dataset.i);
   });
   sec.addEventListener("keydown", e => { if (e.key !== "Enter") return; const x = e.target.closest("tr[data-i], [data-kpi], [data-alat]"); if (x) x.click(); });
-  $("#anPrioInfo").addEventListener("click", e => { const c = $("#anCrit"), b = e.currentTarget; c.hidden = !c.hidden; b.setAttribute("aria-expanded", !c.hidden); });
+  $("#anPrioInfo").addEventListener("click", openGuide);
   $("#anUptSel").addEventListener("change", e => { S.upt = e.target.value; S.ultg = ""; reset(); });
   $("#anUltgSel").addEventListener("change", e => { S.ultg = e.target.value; reset(); });
   $("#anThnSel").addEventListener("change", e => { S.thn = e.target.value; reset(); });

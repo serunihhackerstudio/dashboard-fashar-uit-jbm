@@ -1447,3 +1447,39 @@ details[open]>summary .gd-chev{transform:rotate(180deg)}
 @media (max-width:1100px){.an-prio-grid,.an-crit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.an-prio-grid,.an-crit-grid{grid-template-columns:1fr}}
 .an-dprio-top .an-prio{flex:none}
+/* Anomali — panduan penentuan prioritas */
+.an-prio-card .card-head .btn.primary svg{stroke:currentColor}
+.an-guide .modal-body{scroll-behavior:smooth}
+.an-g-toc{position:sticky;top:-1px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 12px;background:var(--surface);border-bottom:1px solid var(--border);margin-bottom:6px}
+.an-g-toc a{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;border:1px solid var(--border);font-size:12.5px;font-weight:700;color:var(--text);text-decoration:none}
+.an-g-toc a:hover{border-color:var(--primary);color:var(--primary)}.an-g-toc b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--primary-soft);color:var(--primary);font-size:11px}
+.an-g-sec{padding:16px 0;border-bottom:1px solid var(--border);scroll-margin-top:60px}.an-g-sec:last-child{border-bottom:0}
+.an-g-sec h4{margin:0 0 10px;font-size:16px;font-weight:800}.an-g-sec>p{margin:0 0 10px;font-size:13.5px;line-height:1.6}
+.an-g-note{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:12px;background:var(--primary-soft);font-size:13px}
+.an-g-note svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--primary);stroke-width:2}
+.an-g-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.an-g-lv{padding:14px;border-radius:14px;border:1px solid var(--border);border-top:5px solid var(--c);background:var(--surface)}
+.an-g-lv-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.an-g-lv-n{font-size:22px;font-weight:800;display:flex;align-items:baseline;gap:5px}.an-g-lv-n small{font-size:11.5px;color:var(--text-3);font-weight:600}
+.an-g-lv-d{margin:8px 0;font-size:13px;font-weight:600}
+.an-g-lbl{margin-top:8px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.an-g-lv ul{margin:4px 0 0;padding-left:18px;font-size:12.5px;line-height:1.55}.an-g-ex li{color:var(--text-2);font-style:italic}
+.an-g-act{margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);font-size:12.5px}
+.an-g-flow{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:q}
+.an-g-flow li{counter-increment:q;display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border-left:4px solid var(--c);font-size:13px;line-height:1.5}
+.an-g-flow li::before{content:counter(q);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface);border:2px solid var(--c);font-weight:800;font-size:12px}
+.an-g-flow .a{white-space:nowrap;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px}
+.an-g-table .table{min-width:720px}.an-g-table td{vertical-align:top}
+.an-g-adj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.an-g-adj>div{padding:12px;border-radius:12px;background:var(--surface-2);font-size:13px}.an-g-adj p{margin:6px 0 0;font-size:12.5px;color:var(--text-2);line-height:1.5}
+.an-g-cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.an-g-case{padding:12px 14px;border-radius:12px;border:1px solid var(--border);border-left:4px solid var(--c)}
+.an-g-case-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.an-g-quote{margin:6px 0;font-size:13px;font-style:italic;color:var(--text-2)}
+.an-g-steps{margin:0;padding-left:18px;font-size:12.5px;line-height:1.55}
+.an-g-case-r{margin-top:8px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.an-g-tips{margin:0;padding-left:20px;font-size:13.5px;line-height:1.65}
+#anGuidePrint svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+@media (max-width:760px){.an-g-levels,.an-g-cases{grid-template-columns:1fr}.an-g-adj{grid-template-columns:1fr 1fr}.an-g-flow li{grid-template-columns:26px minmax(0,1fr)}.an-g-flow .a{grid-column:2}}
+@media print{.an-g-sec{break-inside:avoid}}
+.an-g-kron{font-style:normal}.an-g-kron b{color:var(--text)}

@@ -15,7 +15,7 @@
     { key: "inspeksi", label: "Inspeksi Transmisi", tone: "blue", desc: "Hasil climb up inspection tower dari Jarvis" },
     { key: "ers", label: "Peralatan ERS", tone: "orange", desc: "Kesiapan peralatan emergency restoration" },
     { key: "alat", label: "Alat Berat & Alat Bantu", tone: "green", desc: "Inventaris & kesiapan alat kerja" },
-    { key: "alatuji", label: "Alat Uji", tone: "red", desc: "Monitoring inspeksi, anomali & kerusakan alat uji" },
+    { key: "alatuji", label: "Alat Uji", tone: "red", desc: "Monitoring inspeksi, anomali, kerusakan & sensor alat uji" },
     { key: "rkau", label: "RKAU", tone: "violet", desc: "Monitoring program kerja & anggaran" }
   ];
 
@@ -31,6 +31,7 @@
     const ao = window.AO_SUMMARY ? window.AO_SUMMARY() : null;
     const an = window.ANOMALI_SUMMARY ? window.ANOMALI_SUMMARY() : null;
     const ia = window.INSPEKSI_SUMMARY ? window.INSPEKSI_SUMMARY() : null;
+    const so = window.SO2_SUMMARY ? window.SO2_SUMMARY() : null;
     const ab = ((window.ALAT_BERAT || window.ALAT_BERAT_DUMMY) || {}).alat || [];
     const tw = (D.towerKpi || []).map(x => x[1]);
     const tw2 = window.TOWER_SUMMARY ? window.TOWER_SUMMARY() : null;
@@ -58,6 +59,8 @@
         s: ia ? [["Alat", ia.alat], ["Pernah diperiksa", ia.pct + "%"], ["Temuan", ia.temuan]] : [] }
       ,{ id: "anomali", g: "alatuji", ic: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>', t: "Anomali Alat Uji", d: "Monitoring laporan anomali & kerusakan alat uji dari SIMANJI: status verifikasi, evaluasi FASHAR, sebaran per UPT, dan alat dengan anomali berulang.",
         s: an ? [["Laporan", an.n], ["Prioritas P1", an.p1], ["Menunggu verifikasi", an.menunggu]] : [] }
+      ,{ id: "so2", g: "alatuji", ic: '<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 10a4 4 0 0 1-.5 8"/><path d="M12 12v4M12 20h.01"/>', t: "Sensor SO2", d: "Pemantauan sisa lifetime sensor SO2 pada SF6 Multi Analyzer: sensor expired, kesiapan per ULTG, dan jadwal habis berikutnya.",
+        live: so && so.live, s: so ? [["Analyzer", so.n], ["Sensor aktif", so.aktif], ["Expired", so.habis]] : [] }
       ,{ id: "ao", g: "rkau", ic: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', t: "AO", d: "Monitoring program kerja AO: nilai RAB vs kontrak, serapan anggaran, dan progres tahapan. Nilai rupiah dibuka dengan token.",
         live: ao && ao.live, s: ao ? [["Program", ao.n], ["Nilai kontrak", ao.rpShort(ao.kontrak)], ["Terbayar", ao.paid]] : [] }
     ];

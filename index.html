@@ -51,6 +51,7 @@
   <a class="nav-item" href="#alat" data-page="alat" title="Alat Berat"><svg viewBox="0 0 24 24"><path d="M4 21h9M7 21V4l12 3.5M7 4 4 8M19 7.5V14"/><path d="M17 14h4v3h-4z"/></svg><span>Alat Berat</span></a>
   <a class="nav-item" href="#fm" data-page="fm" title="Filter Minyak"><svg viewBox="0 0 24 24"><path d="M12 3s-6 6.5-6 11a6 6 0 0 0 12 0c0-4.5-6-11-6-11Z"/><path d="M9 14h6M10 17h4"/></svg><span>Filter Minyak</span></a>
   <a class="nav-item" href="#hv" data-page="hv" title="HV Test"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg><span>HV Test</span></a>
+  <a class="nav-item" href="#anomali" data-page="anomali" title="Anomali Alat Uji"><svg viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg><span>Anomali Alat Uji</span></a>
 
   <div class="nav-group">RKAU</div>
   <a class="nav-item" href="#ao" data-page="ao" title="AO"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>AO</span></a>
@@ -161,6 +162,9 @@
 
   <!-- HV TEST (isi dibuat oleh hv-test.js) -->
   <section id="page-hv" class="page"></section>
+
+  <!-- ANOMALI ALAT UJI (isi dibuat oleh anomali.js; data: data/anomali-alat-uji.js) -->
+  <section id="page-anomali" class="page"></section>
 
   <!-- FILTER MINYAK (isi dibuat oleh alat-export.js) -->
   <section id="page-fm" class="page"></section>
@@ -367,6 +371,8 @@
 <script src="alat-berat-db.js"></script>
 <script src="data/hv-test.js"></script>
 <script src="hv-test.js"></script>
+<script src="data/anomali-alat-uji.js"></script>
+<script src="anomali.js"></script>
 <script src="data/tower-emergency.js"></script>
 <script src="tower.js"></script>
 <script src="ao.js"></script>
